@@ -1,0 +1,6 @@
+{
+  "name": "Attendance Tracker",
+  "description": "A beautiful, dark-themed student portal and attendance tracker featuring interactive schedules, a what-if calculator, and detailed subjects management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

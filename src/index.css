@@ -1,0 +1,50 @@
+@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700;800;900&family=Geist:wght@300;400;500;600;700;800;900&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Custom Theme Palette matching the provided Stylesheet guide */
+  --color-bg-primary: #212121;
+  --color-bg-secondary: #303030;
+  --color-bg-secondary-surface: #181818;
+  --color-bg-tertiary: #414141;
+  --color-bg-elevated-primary: #1b1b1b;
+  --color-bg-elevated-secondary: #000000;
+  
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #cdcdcd;
+  --color-text-tertiary: #afafaf;
+  
+  --color-border-default: #ffffff26;
+  --color-border-heavy: #fff3;
+  --color-border-light: #ffffff0d;
+}
+
+body {
+  background-color: #212121;
+  color: #ffffff;
+  font-family: "Hanken Grotesk", sans-serif;
+}
+
+/* Custom Scrollbar styled for modern dark grey theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #212121;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #303030;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #414141;
+}
+
+
