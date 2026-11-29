@@ -1,165 +1,217 @@
-/**
- * @license
- * SPDX-License-Identifier: Apache-2.0
- */
-
 import React from 'react';
-import { 
-  LayoutDashboard, 
-  BookOpen, 
-  CalendarDays, 
-  Calculator, 
-  Calendar, 
-  User, 
-  Bell 
+import {
+  LayoutDashboard,
+  Calendar,
+  BookOpen,
+  CalendarDays,
+  Calculator,
+  Settings,
+  Trash2,
 } from 'lucide-react';
-import { StudentProfile } from '../types';
+import { LocalSemester } from '../domain/types';
+import { evaluateSemesterLifecycle } from '../domain/semester/lifecycle';
+
+export type NavTab =
+  | 'dashboard'
+  | 'calendar'
+  | 'subjects'
+  | 'timetable'
+  | 'what-if'
+  | 'settings'
+  | 'trash';
 
 interface SidebarProps {
-  activeTab: string;
-  setActiveTab: (tab: any) => void;
-  profile: StudentProfile;
-  unreadCount: number;
-  onOpenNotifications: () => void;
-  onOpenProfile: () => void;
+  activeTab: NavTab;
+  setActiveTab: (tab: NavTab) => void;
+  semesters: LocalSemester[];
+  activeSemester: LocalSemester | null;
+  onSelectSemester: (semesterId: string) => void;
+  trashCount: number;
 }
+
+const PRIMARY_NAV: { id: NavTab; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'calendar', label: 'Calendar', icon: Calendar },
+  { id: 'subjects', label: 'Subjects', icon: BookOpen },
+  { id: 'timetable', label: 'Timetable', icon: CalendarDays },
+  { id: 'what-if', label: 'What-If', icon: Calculator },
+];
+
+const SECONDARY_NAV: { id: NavTab; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
+  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'trash', label: 'Trash', icon: Trash2 },
+];
 
 export default function Sidebar({
   activeTab,
   setActiveTab,
-  profile,
-  unreadCount,
-  onOpenNotifications,
-  onOpenProfile,
+  semesters,
+  activeSemester,
+  onSelectSemester,
+  trashCount,
 }: SidebarProps) {
-  const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'subjects', label: 'Subjects', icon: BookOpen },
-    { id: 'timetable', label: 'Timetable', icon: CalendarDays },
-    { id: 'calculator', label: 'Calculator', icon: Calculator },
-    { id: 'calendar', label: 'Calendar', icon: Calendar },
-  ];
+  const lifecycle = activeSemester
+    ? evaluateSemesterLifecycle(activeSemester)
+    : null;
 
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside 
-        id="desktop-sidebar" 
-        className="fixed left-0 top-0 h-full w-[280px] bg-black hidden lg:flex flex-col p-6 gap-8 border-r border-border-default z-50"
+      <aside
+        id="desktop-sidebar"
+        className="fixed left-0 top-0 h-full w-[280px] bg-black hidden lg:flex flex-col p-6 gap-6 border-r border-border-default z-50"
       >
         <div className="flex flex-col gap-1">
           <span className="font-sans text-2xl font-extrabold tracking-tight text-[#E4E4E7] flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-zinc-350 animate-pulse" />
-            Student Portal
+            <span className="w-2.5 h-2.5 rounded-full bg-white" />
+            Margin
           </span>
-          <span className="text-xs tracking-wider text-zinc-500 font-mono uppercase">Academic Tracker</span>
+          <span className="text-[11px] tracking-wider text-zinc-500 font-mono uppercase">
+            Attendance Tracker
+          </span>
         </div>
 
-        <nav className="flex flex-col gap-2 mt-6">
-          {navItems.map((item) => {
+        {/* Active Semester Switcher */}
+        {semesters.length > 0 && activeSemester && (
+          <div className="flex flex-col gap-2 bg-bg-secondary-surface p-3 rounded-xl border border-border-default">
+            <label
+              htmlFor="desktop-semester-select"
+              className="text-[10px] font-mono uppercase tracking-wider text-zinc-500"
+            >
+              Active Semester
+            </label>
+            <select
+              id="desktop-semester-select"
+              value={activeSemester.id}
+              onChange={(e) => onSelectSemester(e.target.value)}
+              className="bg-bg-primary border border-border-default rounded-lg px-2.5 py-1.5 text-xs font-sans font-semibold text-white focus:outline-none focus:border-white"
+            >
+              {semesters.map((sem) => (
+                <option key={sem.id} value={sem.id}>
+                  {sem.name} ({sem.status === 'archived' ? 'Archived' : 'Active'})
+                </option>
+              ))}
+            </select>
+            <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400">
+              <span>{activeSemester.startDate} → {activeSemester.endDate}</span>
+            </div>
+            {lifecycle?.autoArchiveAt && (
+              <span className="text-[10px] font-mono text-amber-400">
+                Reopened • Auto-archives in 24h window
+              </span>
+            )}
+          </div>
+        )}
+
+        <nav className="flex flex-col gap-1.5" aria-label="Main navigation">
+          {[...PRIMARY_NAV, ...SECONDARY_NAV].map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
             return (
               <button
                 key={item.id}
+                type="button"
                 id={`nav-${item.id}`}
                 onClick={() => setActiveTab(item.id)}
-                className={`flex items-center gap-3 w-full rounded-full px-5 py-3 transition-all duration-200 text-left font-sans text-sm ${
+                className={`flex items-center justify-between w-full rounded-full px-4 py-2.5 transition-all text-left font-sans text-sm cursor-pointer ${
                   isActive
-                    ? 'bg-bg-secondary text-white font-semibold scale-[1.02] shadow-md shadow-zinc-950/20'
+                    ? 'bg-bg-secondary text-white font-semibold shadow-md shadow-zinc-950/20'
                     : 'text-zinc-400 hover:bg-bg-secondary-surface hover:text-zinc-200'
                 }`}
               >
-                <Icon size={18} />
-                <span>{item.label}</span>
+                <span className="flex items-center gap-3">
+                  <Icon size={17} />
+                  <span>{item.label}</span>
+                </span>
+                {item.id === 'trash' && trashCount > 0 && (
+                  <span className="px-2 py-0.5 text-[10px] font-mono rounded-full bg-bg-primary border border-border-default text-zinc-300">
+                    {trashCount}
+                  </span>
+                )}
               </button>
             );
           })}
         </nav>
-
-        {/* Desktop Profile Info & Notification Action */}
-        <div className="mt-auto pt-4 flex flex-col gap-4 border-t border-border-default">
-          <div className="flex justify-between items-center px-2">
-            <button 
-              id="desktop-bell" 
-              onClick={onOpenNotifications} 
-              className="relative p-2 rounded-full hover:bg-bg-secondary text-zinc-400 hover:text-zinc-200 transition-colors"
-            >
-              <Bell size={18} />
-              {unreadCount > 0 && (
-                <span className="absolute top-1 right-1 w-2 h-2 bg-zinc-350 rounded-full" />
-              )}
-            </button>
-            <span className="text-xs text-zinc-500 font-mono uppercase">V1.0 Stable</span>
-          </div>
-
-          <div 
-            onClick={onOpenProfile}
-            className="flex items-center gap-3 p-2 rounded-xl hover:bg-bg-secondary-surface cursor-pointer transition-all border border-transparent hover:border-border-default"
-          >
-            <div className="w-10 h-10 rounded-full bg-bg-secondary-surface flex items-center justify-center border border-border-default">
-              <User size={18} className="text-[#E4E4E7]" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-semibold text-sm text-[#E4E4E7]">{profile.name}</span>
-              <span className="text-[11px] text-zinc-500 font-mono">{profile.level}</span>
-            </div>
-          </div>
-        </div>
       </aside>
 
-      {/* Mobile Header Top Bar */}
-      <header 
-        id="mobile-header" 
-        className="lg:hidden fixed top-0 left-0 w-full z-40 h-14 bg-black/80 backdrop-blur-md border-b border-border-default flex justify-between items-center px-4"
+      {/* Mobile Top Header */}
+      <header
+        id="mobile-header"
+        className="lg:hidden fixed top-0 left-0 w-full z-40 h-14 bg-black/90 backdrop-blur-md border-b border-border-default flex justify-between items-center px-3 gap-2"
       >
-        <span className="font-sans text-lg font-bold text-[#E4E4E7] flex items-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-zinc-350" />
-          Attendance Tracker
-        </span>
-        <div className="flex gap-2 items-center">
-          <button 
-            id="mobile-bell" 
-            onClick={onOpenNotifications} 
-            className="relative p-2 rounded-full hover:bg-bg-secondary-surface text-[#E4E4E7]"
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-sans text-base font-extrabold text-[#E4E4E7] flex items-center gap-1.5 shrink-0">
+            <span className="w-2 h-2 rounded-full bg-white" />
+            Margin
+          </span>
+          {semesters.length > 0 && activeSemester && (
+            <select
+              aria-label="Active semester"
+              value={activeSemester.id}
+              onChange={(e) => onSelectSemester(e.target.value)}
+              className="bg-bg-secondary-surface border border-border-default rounded-lg px-2 py-1 text-[11px] text-white max-w-[140px] truncate"
+            >
+              {semesters.map((sem) => (
+                <option key={sem.id} value={sem.id}>
+                  {sem.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            aria-label="Settings"
+            onClick={() => setActiveTab('settings')}
+            className={`p-2 rounded-lg transition-colors cursor-pointer ${
+              activeTab === 'settings'
+                ? 'bg-bg-secondary text-white'
+                : 'text-zinc-400 hover:text-white'
+            }`}
           >
-            <Bell size={18} />
-            {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-zinc-350 border border-black rounded-full" />
-            )}
+            <Settings size={18} />
           </button>
-          <button 
-            id="mobile-profile" 
-            onClick={onOpenProfile} 
-            className="p-2 rounded-full hover:bg-bg-secondary-surface text-[#E4E4E7]"
+          <button
+            type="button"
+            aria-label="Trash"
+            onClick={() => setActiveTab('trash')}
+            className={`relative p-2 rounded-lg transition-colors cursor-pointer ${
+              activeTab === 'trash'
+                ? 'bg-bg-secondary text-white'
+                : 'text-zinc-400 hover:text-white'
+            }`}
           >
-            <User size={18} />
+            <Trash2 size={18} />
+            {trashCount > 0 && (
+              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-amber-400" />
+            )}
           </button>
         </div>
       </header>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <nav 
-        id="mobile-nav" 
-        className="lg:hidden fixed bottom-0 left-0 w-full flex justify-around items-center px-2 bg-black/90 backdrop-blur-md border-t border-border-default h-16 z-50 pb-safe"
+      {/* Mobile Bottom Navigation */}
+      <nav
+        id="mobile-nav"
+        aria-label="Mobile navigation"
+        className="lg:hidden fixed bottom-0 left-0 w-full flex justify-around items-center px-1 bg-black/95 backdrop-blur-md border-t border-border-default h-16 z-50"
       >
-        {navItems.map((item) => {
+        {PRIMARY_NAV.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
           return (
             <button
               key={item.id}
+              type="button"
               id={`mobile-nav-${item.id}`}
               onClick={() => setActiveTab(item.id)}
-              className={`flex flex-col items-center justify-center py-1 flex-1 relative transition-all ${
-                isActive ? 'text-white' : 'text-zinc-500'
+              className={`flex flex-col items-center justify-center py-1 flex-1 transition-all cursor-pointer ${
+                isActive ? 'text-white font-semibold' : 'text-zinc-500'
               }`}
             >
-              <Icon size={18} className={isActive ? 'scale-110' : ''} />
-              <span className="text-[10px] font-medium mt-1 font-sans">{item.label}</span>
-              {isActive && (
-                <span className="absolute bottom-0 w-1 h-1 bg-zinc-300 rounded-full" />
-              )}
+              <Icon size={17} />
+              <span className="text-[10px] mt-1 font-sans">{item.label}</span>
             </button>
           );
         })}

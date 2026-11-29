@@ -1,0 +1,211 @@
+import React, { useState } from 'react';
+import { CalendarRange, Sparkles, ArrowRight } from 'lucide-react';
+import { createSemester } from '../../data/local/repositories/semesterRepo';
+import { getSemesterPresets } from '../../domain/semester/lifecycle';
+import { loadSampleSemester } from '../../services/sample/loadSampleSemester';
+
+interface OnboardingViewProps {
+  defaultTimezone: string;
+  onError: (msg: string) => void;
+}
+
+export default function OnboardingView({
+  defaultTimezone,
+  onError,
+}: OnboardingViewProps) {
+  const presets = getSemesterPresets(defaultTimezone);
+  const [selectedPreset, setSelectedPreset] = useState<'odd' | 'even'>('odd');
+  const [name, setName] = useState(presets[0].defaultName);
+  const [startDate, setStartDate] = useState(presets[0].startDate);
+  const [endDate, setEndDate] = useState(presets[0].endDate);
+  const [timezone, setTimezone] = useState(defaultTimezone);
+  const [defaultTargetPct, setDefaultTargetPct] = useState(75);
+  const [busy, setBusy] = useState(false);
+
+  const applyPreset = (id: 'odd' | 'even') => {
+    const preset = presets.find((p) => p.id === id);
+    if (!preset) return;
+    setSelectedPreset(id);
+    setName(preset.defaultName);
+    setStartDate(preset.startDate);
+    setEndDate(preset.endDate);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    const res = await createSemester({
+      name,
+      startDate,
+      endDate,
+      timezone,
+      defaultTargetPct,
+      overallTargetPct: null,
+    });
+    setBusy(false);
+    if (!res.ok) onError(res.message);
+  };
+
+  const handleLoadSample = async () => {
+    setBusy(true);
+    const res = await loadSampleSemester();
+    setBusy(false);
+    if (!res.ok) onError(res.message);
+  };
+
+  return (
+    <div className="max-w-2xl mx-auto w-full py-6 md:py-12 flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <h1 className="font-sans text-3xl md:text-5xl font-black tracking-tight text-white">
+          Create Your First Semester
+        </h1>
+        <p className="text-sm text-zinc-400 font-sans leading-relaxed">
+          Set up your semester to start tracking attendance. Nothing is invented or
+          automatically marked absent.
+        </p>
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        className="bg-bg-secondary-surface border border-border-default rounded-2xl p-6 flex flex-col gap-5"
+      >
+        <div className="flex flex-col gap-2">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+            Semester Preset
+          </span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {presets.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyPreset(preset.id)}
+                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                  selectedPreset === preset.id
+                    ? 'bg-bg-secondary border-white text-white'
+                    : 'bg-bg-primary border-border-default text-zinc-400 hover:border-border-heavy'
+                }`}
+              >
+                <div className="font-sans font-bold text-sm">{preset.label}</div>
+                <div className="font-mono text-[11px] text-zinc-400 mt-1">
+                  {preset.startDate} → {preset.endDate}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label
+            htmlFor="onboard-sem-name"
+            className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+          >
+            Semester Name
+          </label>
+          <input
+            id="onboard-sem-name"
+            type="text"
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Odd Semester 2026-27"
+            className="bg-bg-primary border border-border-default rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-white"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="onboard-start"
+              className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+            >
+              Start Date
+            </label>
+            <input
+              id="onboard-start"
+              type="date"
+              required
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="bg-bg-primary border border-border-default rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-white"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="onboard-end"
+              className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+            >
+              End Date
+            </label>
+            <input
+              id="onboard-end"
+              type="date"
+              required
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="bg-bg-primary border border-border-default rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-white"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="onboard-tz"
+              className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+            >
+              Semester Timezone (IANA)
+            </label>
+            <input
+              id="onboard-tz"
+              type="text"
+              required
+              value={timezone}
+              onChange={(e) => setTimezone(e.target.value)}
+              className="bg-bg-primary border border-border-default rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-white"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label
+              htmlFor="onboard-target"
+              className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+            >
+              Default Target (%)
+            </label>
+            <input
+              id="onboard-target"
+              type="number"
+              min={0}
+              max={100}
+              step="0.01"
+              required
+              value={defaultTargetPct}
+              onChange={(e) => setDefaultTargetPct(Number(e.target.value))}
+              className="bg-bg-primary border border-border-default rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-white"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+          <button
+            type="submit"
+            disabled={busy}
+            className="flex-1 py-3 px-5 bg-white text-black font-sans font-bold text-xs uppercase tracking-wider rounded-full hover:bg-zinc-200 transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            <CalendarRange size={15} />
+            Create Semester
+            <ArrowRight size={15} />
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={handleLoadSample}
+            className="py-3 px-5 bg-bg-primary border border-border-default text-zinc-300 hover:text-white hover:border-border-heavy font-mono text-xs rounded-full transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          >
+            <Sparkles size={14} />
+            Load Sample Semester
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}

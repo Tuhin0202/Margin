@@ -1,0 +1,403 @@
+import React, { useMemo, useState } from 'react';
+import { Calculator, CheckCircle, AlertTriangle, RotateCcw } from 'lucide-react';
+import { LocalOccurrence, LocalSemester, LocalSubject } from '../../domain/types';
+import {
+  calculateAbsencesAllowed,
+  calculateAttendanceSummary,
+  calculateClassesNeeded,
+  calculateSemesterOverall,
+  formatAttendancePercentage,
+  resolveOverallTarget,
+  resolveSubjectTarget,
+  simulateWhatIfScenario,
+} from '../../domain/attendance/calculations';
+
+interface WhatIfViewProps {
+  semester: LocalSemester;
+  subjects: LocalSubject[];
+  occurrences: LocalOccurrence[];
+}
+
+export default function WhatIfView({
+  semester,
+  subjects,
+  occurrences,
+}: WhatIfViewProps) {
+  const [scope, setScope] = useState<'overall' | string>('overall');
+  const [futureAttended, setFutureAttended] = useState(0);
+  const [futureMissed, setFutureMissed] = useState(0);
+  const [futureOff, setFutureOff] = useState(0);
+  const [sequence, setSequence] = useState<('Attended' | 'Missed' | 'Off')[]>([]);
+  const [customTargetOverride, setCustomTargetOverride] = useState<string>('');
+
+  const activeSubjectIds = useMemo(
+    () => new Set(subjects.map((s) => s.id)),
+    [subjects]
+  );
+
+  const activeOccurrences = useMemo(
+    () => occurrences.filter((o) => activeSubjectIds.has(o.subjectId)),
+    [occurrences, activeSubjectIds]
+  );
+
+  const selectedSubject = subjects.find((s) => s.id === scope) ?? null;
+
+  const baseSummary = useMemo(() => {
+    if (scope === 'overall' || !selectedSubject) {
+      return calculateSemesterOverall(subjects, activeOccurrences, semester);
+    }
+    const target = resolveSubjectTarget(selectedSubject, semester);
+    return calculateAttendanceSummary(
+      activeOccurrences.filter((o) => o.subjectId === selectedSubject.id),
+      target
+    );
+  }, [scope, selectedSubject, subjects, activeOccurrences, semester]);
+
+  const effectiveTarget =
+    customTargetOverride.trim() !== ''
+      ? Math.min(100, Math.max(0, Number(customTargetOverride)))
+      : scope === 'overall'
+        ? resolveOverallTarget(semester)
+        : baseSummary.targetPct;
+
+  const totalFutureAttended =
+    futureAttended + sequence.filter((s) => s === 'Attended').length;
+  const totalFutureMissed =
+    futureMissed + sequence.filter((s) => s === 'Missed').length;
+  const totalFutureOff = futureOff + sequence.filter((s) => s === 'Off').length;
+
+  const classesNeeded = calculateClassesNeeded(
+    baseSummary.attended,
+    baseSummary.missed,
+    effectiveTarget
+  );
+  const absencesAllowed = calculateAbsencesAllowed(
+    baseSummary.attended,
+    baseSummary.missed,
+    effectiveTarget
+  );
+  const projection = simulateWhatIfScenario(
+    baseSummary.attended,
+    baseSummary.missed,
+    totalFutureAttended,
+    totalFutureMissed,
+    effectiveTarget
+  );
+  const projectedNeeded = calculateClassesNeeded(
+    projection.projectedAttended,
+    projection.projectedMissed,
+    effectiveTarget
+  );
+  const projectedAllowed = calculateAbsencesAllowed(
+    projection.projectedAttended,
+    projection.projectedMissed,
+    effectiveTarget
+  );
+
+  return (
+    <div className="flex flex-col gap-6 max-w-5xl">
+      <div>
+        <h1 className="font-sans text-3xl md:text-5xl font-black tracking-tight text-white">
+          What-If Calculator
+        </h1>
+        <p className="text-sm text-zinc-400 font-sans mt-1">
+          Uses exact semester rules without altering your saved attendance records.
+        </p>
+      </div>
+
+      {/* Scope Selector */}
+      <div className="bg-bg-secondary-surface border border-border-default rounded-2xl p-5 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs font-mono uppercase tracking-widest text-zinc-400">
+            Select Calculation Scope
+          </span>
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="whatif-target"
+              className="text-xs font-mono text-zinc-400"
+            >
+              Target %:
+            </label>
+            <input
+              id="whatif-target"
+              type="number"
+              min={0}
+              max={100}
+              step="0.01"
+              value={customTargetOverride}
+              placeholder={String(
+                scope === 'overall'
+                  ? resolveOverallTarget(semester)
+                  : baseSummary.targetPct
+              )}
+              onChange={(e) => setCustomTargetOverride(e.target.value)}
+              className="w-24 bg-bg-primary border border-border-default rounded-lg px-2.5 py-1 text-xs font-mono text-white"
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setScope('overall')}
+            className={`px-4 py-2 rounded-full border text-xs font-mono cursor-pointer ${
+              scope === 'overall'
+                ? 'bg-white text-black border-white font-bold'
+                : 'bg-bg-primary text-zinc-300 border-border-default hover:border-white'
+            }`}
+          >
+            Overall Semester
+          </button>
+          {subjects.map((sub) => (
+            <button
+              key={sub.id}
+              type="button"
+              onClick={() => setScope(sub.id)}
+              className={`px-4 py-2 rounded-full border text-xs font-mono cursor-pointer ${
+                scope === sub.id
+                  ? 'bg-white text-black border-white font-bold'
+                  : 'bg-bg-primary text-zinc-300 border-border-default hover:border-white'
+              }`}
+            >
+              {sub.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Current Baseline & Insights */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-bg-secondary-surface border border-border-default rounded-2xl p-5">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+            Current Standing
+          </div>
+          <div className="text-3xl font-black font-mono text-white mt-2">
+            {baseSummary.state === 'no_counted_classes'
+              ? 'No counted classes'
+              : formatAttendancePercentage(baseSummary.percentage)}
+          </div>
+          <div className="text-xs font-mono text-zinc-400 mt-1">
+            {baseSummary.attended} Attended / {baseSummary.missed} Missed (Target{' '}
+            {effectiveTarget.toFixed(2)}%)
+          </div>
+        </div>
+
+        <div className="bg-bg-secondary-surface border border-border-default rounded-2xl p-5">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+            Classes Needed to Reach Target
+          </div>
+          <div className="text-2xl font-black font-mono text-white mt-2">
+            {classesNeeded.alreadyMet
+              ? '0 (Target met)'
+              : !classesNeeded.possible
+                ? 'Impossible'
+                : `${classesNeeded.needed} consecutive`}
+          </div>
+          <div className="text-xs text-zinc-400 mt-1">
+            {!classesNeeded.possible
+              ? '100% target cannot be reached once a class has been missed.'
+              : classesNeeded.alreadyMet
+                ? `Already at or above ${effectiveTarget.toFixed(2)}%.`
+                : `Attend ${classesNeeded.needed} straight counted classes.`}
+          </div>
+        </div>
+
+        <div className="bg-bg-secondary-surface border border-border-default rounded-2xl p-5">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+            Absences Allowed
+          </div>
+          <div className="text-2xl font-black font-mono text-white mt-2">
+            {absencesAllowed.state === 'no_counted_classes'
+              ? 'No counted classes'
+              : absencesAllowed.state === 'unbounded'
+                ? 'Unbounded (0% target)'
+                : absencesAllowed.state === 'below_target'
+                  ? '0 (Below target)'
+                  : `${absencesAllowed.allowed} allowed`}
+          </div>
+          <div className="text-xs text-zinc-400 mt-1">
+            {absencesAllowed.state === 'no_counted_classes'
+              ? 'Mark at least one Attended or Missed class first.'
+              : absencesAllowed.state === 'unbounded'
+                ? '0% target imposes no minimum attendance requirement.'
+                : absencesAllowed.state === 'ok'
+                  ? `You can miss ${absencesAllowed.allowed} more and stay ≥ ${effectiveTarget.toFixed(2)}%.`
+                  : 'Cannot miss any class until target is recovered.'}
+          </div>
+        </div>
+      </div>
+
+      {/* Future Scenario Simulator */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div className="lg:col-span-7 bg-bg-secondary-surface border border-border-default rounded-2xl p-6 flex flex-col gap-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-sans text-lg font-bold text-white flex items-center gap-2">
+              <Calculator size={17} />
+              Future Scenario Simulator
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                setFutureAttended(0);
+                setFutureMissed(0);
+                setFutureOff(0);
+                setSequence([]);
+              }}
+              className="text-xs font-mono text-zinc-400 hover:text-white flex items-center gap-1 cursor-pointer"
+            >
+              <RotateCcw size={12} />
+              Reset
+            </button>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+            <div className="bg-bg-primary border border-border-default rounded-xl p-3 flex flex-col gap-1">
+              <label className="text-[10px] font-mono uppercase text-zinc-400">
+                Future Attended
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={1000}
+                value={futureAttended}
+                onChange={(e) =>
+                  setFutureAttended(Math.max(0, Math.floor(Number(e.target.value))))
+                }
+                className="bg-transparent text-xl font-mono font-bold text-white focus:outline-none"
+              />
+            </div>
+            <div className="bg-bg-primary border border-border-default rounded-xl p-3 flex flex-col gap-1">
+              <label className="text-[10px] font-mono uppercase text-zinc-400">
+                Future Missed
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={1000}
+                value={futureMissed}
+                onChange={(e) =>
+                  setFutureMissed(Math.max(0, Math.floor(Number(e.target.value))))
+                }
+                className="bg-transparent text-xl font-mono font-bold text-white focus:outline-none"
+              />
+            </div>
+            <div className="bg-bg-primary border border-border-default rounded-xl p-3 flex flex-col gap-1">
+              <label className="text-[10px] font-mono uppercase text-zinc-400">
+                Future Off (Excluded)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={1000}
+                value={futureOff}
+                onChange={(e) =>
+                  setFutureOff(Math.max(0, Math.floor(Number(e.target.value))))
+                }
+                className="bg-transparent text-xl font-mono font-bold text-zinc-300 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Step-by-step sequence builder */}
+          <div className="flex flex-col gap-2">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+              Or build a class-by-class sequence
+            </span>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setSequence((s) => [...s, 'Attended'])}
+                className="px-3 py-1.5 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 text-xs font-mono cursor-pointer"
+              >
+                + Attended
+              </button>
+              <button
+                type="button"
+                onClick={() => setSequence((s) => [...s, 'Missed'])}
+                className="px-3 py-1.5 rounded-lg bg-red-950/40 border border-red-500/30 text-red-300 text-xs font-mono cursor-pointer"
+              >
+                + Missed
+              </button>
+              <button
+                type="button"
+                onClick={() => setSequence((s) => [...s, 'Off'])}
+                className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-300 text-xs font-mono cursor-pointer"
+              >
+                + Off
+              </button>
+            </div>
+            {sequence.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 mt-1">
+                {sequence.map((item, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    title="Click to remove"
+                    onClick={() =>
+                      setSequence((s) => s.filter((_, i) => i !== idx))
+                    }
+                    className={`px-2 py-0.5 rounded text-[10px] font-mono border cursor-pointer ${
+                      item === 'Attended'
+                        ? 'bg-emerald-950/40 text-emerald-300 border-emerald-500/30'
+                        : item === 'Missed'
+                          ? 'bg-red-950/40 text-red-300 border-red-500/30'
+                          : 'bg-zinc-900 text-zinc-400 border-zinc-700'
+                    }`}
+                  >
+                    {item} ×
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Projected Result */}
+        <div className="lg:col-span-5 bg-bg-secondary-surface border border-border-default rounded-2xl p-6 flex flex-col justify-between gap-4">
+          <div>
+            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+              Projected Outcome
+            </span>
+            <div className="text-4xl font-black font-mono text-white mt-2">
+              {projection.projectedTotal === 0
+                ? 'No counted classes'
+                : formatAttendancePercentage(projection.projectedPercentage)}
+            </div>
+            <div className="text-xs font-mono text-zinc-400 mt-1">
+              {projection.projectedAttended} Attended /{' '}
+              {projection.projectedTotal} Total
+              {totalFutureOff > 0 ? ` (${totalFutureOff} Off excluded)` : ''}
+            </div>
+          </div>
+
+          <div className="bg-bg-primary border border-border-default rounded-xl p-4 flex items-start gap-2.5 text-xs">
+            {projection.meetsTarget === null ? (
+              <span className="text-zinc-400">
+                Add at least one Attended or Missed class to simulate a percentage.
+              </span>
+            ) : projection.meetsTarget ? (
+              <>
+                <CheckCircle size={16} className="text-emerald-400 shrink-0 mt-0.5" />
+                <span className="text-emerald-300">
+                  Meets {effectiveTarget.toFixed(2)}% target.{' '}
+                  {projectedAllowed.state === 'ok' &&
+                    `Remaining buffer: ${projectedAllowed.allowed} absence(s).`}
+                </span>
+              </>
+            ) : (
+              <>
+                <AlertTriangle size={16} className="text-red-400 shrink-0 mt-0.5" />
+                <span className="text-red-300">
+                  Below {effectiveTarget.toFixed(2)}% target.{' '}
+                  {projectedNeeded.possible
+                    ? `Need ${projectedNeeded.needed} more consecutive attended class(es) afterwards.`
+                    : 'Target of 100% is unreachable with missed classes.'}
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
