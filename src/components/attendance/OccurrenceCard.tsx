@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, History, MinusCircle, X } from 'lucide-react';
+import { Check, History, MinusCircle, Trash2, X } from 'lucide-react';
 import {
   AttendanceStatus,
   LocalAttendanceHistory,
@@ -14,6 +14,7 @@ interface OccurrenceCardProps {
   orderNumber: number;
   history?: LocalAttendanceHistory[];
   onToggleStatus: (occurrenceId: string, status: AttendanceStatus) => void;
+  onDeleteExtra?: (occurrenceId: string) => void;
   showHistoryToggle?: boolean;
   showBadges?: boolean;
 }
@@ -24,6 +25,7 @@ export function OccurrenceCard({
   orderNumber,
   history = [],
   onToggleStatus,
+  onDeleteExtra,
   showHistoryToggle = false,
   showBadges = true,
 }: OccurrenceCardProps) {
@@ -35,25 +37,25 @@ export function OccurrenceCard({
     icon: React.ComponentType<{ size?: number }>;
     activeClass: string;
   }[] = [
-    {
-      status: 'Attended',
-      label: 'Attended',
-      icon: Check,
-      activeClass: 'bg-[#111315] text-white border-[#111315]',
-    },
-    {
-      status: 'Missed',
-      label: 'Missed',
-      icon: X,
-      activeClass: 'bg-red-50 text-red-700 border-red-300',
-    },
-    {
-      status: 'Off',
-      label: 'Off',
-      icon: MinusCircle,
-      activeClass: 'bg-bg-tertiary text-text-primary border-border-heavy',
-    },
-  ];
+      {
+        status: 'Attended',
+        label: 'Attended',
+        icon: Check,
+        activeClass: 'bg-[#111315] text-white border-[#111315]',
+      },
+      {
+        status: 'Missed',
+        label: 'Missed',
+        icon: X,
+        activeClass: 'bg-red-50 text-red-700 border-red-300',
+      },
+      {
+        status: 'Off',
+        label: 'Off',
+        icon: MinusCircle,
+        activeClass: 'bg-bg-tertiary text-text-primary border-border-heavy',
+      },
+    ];
 
   return (
     <div className="bg-bg-secondary border border-border-default rounded-lg p-4 flex flex-col gap-1.5">
@@ -76,27 +78,40 @@ export function OccurrenceCard({
           </div>
         </div>
 
-        {(showBadges || (showHistoryToggle && history.length > 0)) && (
-          <div className="flex items-center gap-2.5 shrink-0">
-            {showBadges && (
-              <>
-                <ProvenanceBadge tag={occurrence.provenanceTag} />
-                <StatusBadge status={occurrence.status} />
-              </>
-            )}
-            {showHistoryToggle && history.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setHistoryOpen(!historyOpen)}
-                aria-expanded={historyOpen}
-                aria-label="Toggle edit history"
-                className="p-1.5 rounded bg-bg-secondary-surface border border-border-default text-text-secondary hover:text-text-primary cursor-pointer"
-              >
-                <History size={13} />
-              </button>
-            )}
-          </div>
-        )}
+        {(showBadges ||
+          (showHistoryToggle && history.length > 0) ||
+          (onDeleteExtra && occurrence.origin === 'extra')) && (
+            <div className="flex items-center gap-2 shrink-0">
+              {showBadges && (
+                <>
+                  <ProvenanceBadge tag={occurrence.provenanceTag} />
+                  <StatusBadge status={occurrence.status} />
+                </>
+              )}
+              {showHistoryToggle && history.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setHistoryOpen(!historyOpen)}
+                  aria-expanded={historyOpen}
+                  aria-label="Toggle edit history"
+                  className="p-1.5 rounded-full text-text-secondary hover:text-text-primary hover:bg-bg-secondary-surface transition-colors cursor-pointer"
+                >
+                  <History size={14} />
+                </button>
+              )}
+              {onDeleteExtra && occurrence.origin === 'extra' && (
+                <button
+                  type="button"
+                  onClick={() => onDeleteExtra(occurrence.id)}
+                  aria-label={`Delete extra ${subject?.name ?? 'class'}`}
+                  title="Delete extra class"
+                  className="p-1.5 rounded-full text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer"
+                >
+                  <Trash2 size={14} />
+                </button>
+              )}
+            </div>
+          )}
       </div>
 
       <div className="grid grid-cols-3 gap-1">
@@ -114,11 +129,10 @@ export function OccurrenceCard({
                   : `Mark as ${btn.label}`
               }
               onClick={() => onToggleStatus(occurrence.id, btn.status)}
-              className={`py-2 px-2 rounded-full border text-[11px] font-mono font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                isActive
+              className={`py-2 px-2 rounded-full border text-[11px] font-mono font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${isActive
                   ? btn.activeClass
                   : 'bg-bg-secondary-surface text-text-secondary border-border-default hover:text-text-primary hover:border-border-heavy'
-              }`}
+                }`}
             >
               <Icon size={13} />
               <span>{btn.label}</span>

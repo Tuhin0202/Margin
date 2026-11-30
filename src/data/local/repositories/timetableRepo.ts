@@ -11,18 +11,22 @@ import {
   generateOccurrencesForSlot,
 } from '../../../domain/recurrence/engine';
 import { DomainTxError, runLocalTx } from './tx';
+import { pruneOccurrencesOnDelete } from './occurrenceRepo';
+
+export type SlotStartFrom = 'semester_start' | 'today';
 
 export interface AddRecurringSlotInput {
   semesterId: string;
   subjectId: string;
   weekday: IsoWeekday;
+  startFrom?: SlotStartFrom;
   roomOverride?: string | null;
   teacherOverride?: string | null;
 }
 
 /**
- * Add a recurring weekly slot and generate occurrences across the entire semester
- * [startDate, endDate], including past dates, tagged 'Added' and 'Pending'.
+ * Add a recurring weekly slot and generate Pending occurrences tagged 'Added'
+ * starting either from semester.startDate or from todayLocal through semester.endDate.
  */
 export async function addRecurringSlot(
   input: AddRecurringSlotInput,
@@ -65,6 +69,12 @@ export async function addRecurringSlot(
           ? Math.max(...weekdaySlots.map((s) => s.orderIndex)) + 1
           : 0;
 
+      const todayLocal = getLocalDateInTimezone(semester.timezone, now);
+      const effectiveFrom =
+        input.startFrom === 'today' && todayLocal > semester.startDate
+          ? todayLocal
+          : semester.startDate;
+
       const nowIso = now.toISOString();
       const slot: LocalRecurringSlot = {
         id: createUuid(),
@@ -73,7 +83,7 @@ export async function addRecurringSlot(
         subjectId: input.subjectId,
         weekday: input.weekday,
         orderIndex: nextOrderIndex,
-        effectiveFrom: semester.startDate,
+        effectiveFrom,
         roomOverride: input.roomOverride?.trim() || null,
         teacherOverride: input.teacherOverride?.trim() || null,
         createdAt: nowIso,
@@ -106,9 +116,10 @@ export async function addRecurringSlot(
 /**
  * Safe Delete:
  * - Soft-deletes the recurring slot from active timetable.
- * - Soft-removes strictly future occurrences (classDate > todayInSemesterTz) from active Calendar.
- * - Preserves historical occurrences (classDate <= todayInSemesterTz), tagging them 'Deleted'
- *   and keeping all attendance statuses, history, and subject counts intact.
+ * - Soft-removes future occurrences (classDate > todayLocal) and all unmarked Pending
+ *   occurrences (including today/past unmarked ones).
+ * - Preserves marked occurrences on classDate <= todayLocal (Attended, Missed, Off),
+ *   tagging them 'Deleted' and keeping attendance history and counts intact.
  */
 export async function safeDeleteRecurringSlot(
   slotId: string,
@@ -139,36 +150,19 @@ export async function safeDeleteRecurringSlot(
         updatedAt: nowIso,
       });
 
-      const slotOccurrences = (
-        await database.occurrences
-          .where('recurringSlotId')
-          .equals(slotId)
-          .toArray()
-      ).filter((o) => o.deletedAt === null);
+      const slotOccurrences = await database.occurrences
+        .where('recurringSlotId')
+        .equals(slotId)
+        .toArray();
 
-      let removedFuture = 0;
-      let retainedHistory = 0;
+      const { removedCount, retainedCount } = await pruneOccurrencesOnDelete(
+        slotOccurrences,
+        todayLocal,
+        nowIso,
+        database
+      );
 
-      for (const occ of slotOccurrences) {
-        if (occ.classDate > todayLocal) {
-          await database.occurrences.put({
-            ...occ,
-            deletedAt: nowIso,
-            updatedAt: nowIso,
-          });
-          removedFuture += 1;
-        } else {
-          await database.occurrences.put({
-            ...occ,
-            recurringSlotId: null,
-            provenanceTag: 'Deleted',
-            updatedAt: nowIso,
-          });
-          retainedHistory += 1;
-        }
-      }
-
-      return { removedFuture, retainedHistory };
+      return { removedFuture: removedCount, retainedHistory: retainedCount };
     }
   );
 }

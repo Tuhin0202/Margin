@@ -20,6 +20,7 @@ import {
   addRecurringSlot,
   reorderWeekdaySlots,
   safeDeleteRecurringSlot,
+  type SlotStartFrom,
 } from '../../data/local/repositories/timetableRepo';
 import { addExtraOccurrenceToday } from '../../data/local/repositories/occurrenceRepo';
 import { Modal } from '../../components/ui/Modal';
@@ -53,6 +54,7 @@ export default function TimetableView({
   const [selectedWeekday, setSelectedWeekday] = useState<IsoWeekday>(1);
   const [isAddSlotOpen, setIsAddSlotOpen] = useState(false);
   const [slotSubjectId, setSlotSubjectId] = useState<string>('');
+  const [slotStartFrom, setSlotStartFrom] = useState<SlotStartFrom>('today');
   const [slotRoomOverride, setSlotRoomOverride] = useState('');
   const [slotTeacherOverride, setSlotTeacherOverride] = useState('');
 
@@ -86,6 +88,7 @@ export default function TimetableView({
 
   const handleOpenAddSlot = () => {
     setSlotSubjectId(subjects[0]?.id ?? '');
+    setSlotStartFrom('today');
     setSlotRoomOverride('');
     setSlotTeacherOverride('');
     setIsAddSlotOpen(true);
@@ -98,6 +101,7 @@ export default function TimetableView({
       semesterId: semester.id,
       subjectId: slotSubjectId,
       weekday: selectedWeekday,
+      startFrom: slotStartFrom,
       roomOverride: slotRoomOverride || null,
       teacherOverride: slotTeacherOverride || null,
     });
@@ -106,9 +110,13 @@ export default function TimetableView({
       return;
     }
     const subName = subjectMap.get(slotSubjectId)?.name ?? 'Subject';
+    const startLabel =
+      slotStartFrom === 'today' && todayLocal > semester.startDate
+        ? todayLocal
+        : semester.startDate;
     setIsAddSlotOpen(false);
     onNotice(
-      `Added "${subName}" to ${WEEKDAYS.find((w) => w.id === selectedWeekday)?.full}. Generated ${res.data.generatedCount} Pending occurrences across the full semester (tagged Added).`
+        `Added "${subName}" to ${WEEKDAYS.find((w) => w.id === selectedWeekday)?.full}. Generated ${res.data.generatedCount} Pending occurrence(s) from ${startLabel} (tagged Added).`
     );
   };
 
@@ -147,7 +155,7 @@ export default function TimetableView({
     }
     setSafeDeleteTarget(null);
     onNotice(
-      `Safe Delete complete: ${res.data.removedFuture} future class(es) removed, ${res.data.retainedHistory} past/today class(es) preserved and tagged Deleted.`
+        `Safe Delete complete: ${res.data.removedFuture} unmarked/future class(es) removed, ${res.data.retainedHistory} marked class(es) preserved and tagged Deleted.`
     );
   };
 
@@ -265,33 +273,35 @@ export default function TimetableView({
                             </div>
                           </div>
 
-                          <div className="flex items-center gap-1.5 shrink-0">
+                          <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"
                               disabled={index === 0}
                               onClick={() => handleMove(day.id, daySlots, index, -1)}
                               aria-label={`Move ${sub?.name ?? 'slot'} up`}
-                              className="p-2 rounded-full bg-bg-secondary-surface border border-border-default text-text-primary hover:border-border-heavy disabled:opacity-30 cursor-pointer"
+                              title="Move up"
+                              className="p-2 rounded-full text-text-primary hover:bg-bg-secondary-surface disabled:opacity-25 disabled:pointer-events-none transition-colors cursor-pointer"
                             >
-                              <ArrowUp size={14} />
+                              <ArrowUp size={15} />
                             </button>
                             <button
                               type="button"
                               disabled={index === daySlots.length - 1}
                               onClick={() => handleMove(day.id, daySlots, index, 1)}
                               aria-label={`Move ${sub?.name ?? 'slot'} down`}
-                              className="p-2 rounded-full bg-bg-secondary-surface border border-border-default text-text-primary hover:border-border-heavy disabled:opacity-30 cursor-pointer"
+                              title="Move down"
+                              className="p-2 rounded-full text-text-primary hover:bg-bg-secondary-surface disabled:opacity-25 disabled:pointer-events-none transition-colors cursor-pointer"
                             >
-                              <ArrowDown size={14} />
+                              <ArrowDown size={15} />
                             </button>
                             <button
                               type="button"
                               onClick={() => setSafeDeleteTarget(slot)}
                               aria-label={`Safe delete ${sub?.name ?? 'slot'}`}
-                              className="px-3.5 py-2 rounded-full bg-red-50 border border-red-200 hover:bg-red-100 text-red-700 text-xs font-mono flex items-center gap-1.5 cursor-pointer"
+                              title="Safe Delete"
+                              className="p-2 rounded-full text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer"
                             >
-                              <Trash2 size={13} />
-                              Safe Delete
+                              <Trash2 size={15} />
                             </button>
                           </div>
                         </div>
@@ -315,29 +325,86 @@ export default function TimetableView({
         open={isAddSlotOpen}
         onClose={() => setIsAddSlotOpen(false)}
         title={`Add Recurring Slot (${WEEKDAYS.find((w) => w.id === selectedWeekday)?.full})`}
-        subtitle="Creates Pending occurrences tagged Added for every matching date in this semester, including past dates."
+        subtitle="Choose whether to generate Pending classes from today onward or back from the semester start."
       >
         <form onSubmit={handleAddSlot} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="tt-slot-subject"
-                className="text-[11px] font-mono uppercase text-text-secondary"
+            <label
+              htmlFor="tt-slot-subject"
+              className="text-[11px] font-mono uppercase text-text-secondary"
+            >
+              Subject *
+            </label>
+            <select
+              id="tt-slot-subject"
+              required
+              value={slotSubjectId}
+              onChange={(e) => setSlotSubjectId(e.target.value)}
+              className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm text-text-primary"
+            >
+              {subjects.map((sub) => (
+                <option key={sub.id} value={sub.id}>
+                  {sub.name} {sub.code ? `(${sub.code})` : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[11px] font-mono uppercase text-text-secondary">
+              Start Schedule From
+            </span>
+            <div
+              role="radiogroup"
+              aria-label="Start Schedule From"
+              className="grid grid-cols-1 sm:grid-cols-2 gap-2"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={slotStartFrom === 'today'}
+                onClick={() => setSlotStartFrom('today')}
+                className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                  slotStartFrom === 'today'
+                    ? 'bg-[#111315] text-white border-[#111315]'
+                    : 'bg-bg-secondary text-text-primary border-border-default hover:border-border-heavy'
+                }`}
               >
-                Subject *
-              </label>
-              <select
-                id="tt-slot-subject"
-                required
-                value={slotSubjectId}
-                onChange={(e) => setSlotSubjectId(e.target.value)}
-                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm text-text-primary"
+                <div className="font-sans font-semibold text-xs">
+                  Start Today ({todayLocal})
+                </div>
+                <div
+                  className={`text-[11px] mt-0.5 ${
+                    slotStartFrom === 'today' ? 'text-zinc-300' : 'text-text-secondary'
+                  }`}
+                >
+                  Today through semester end
+                </div>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={slotStartFrom === 'semester_start'}
+                onClick={() => setSlotStartFrom('semester_start')}
+                className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
+                  slotStartFrom === 'semester_start'
+                    ? 'bg-[#111315] text-white border-[#111315]'
+                    : 'bg-bg-secondary text-text-primary border-border-default hover:border-border-heavy'
+                }`}
               >
-                {subjects.map((sub) => (
-                  <option key={sub.id} value={sub.id}>
-                    {sub.name} {sub.code ? `(${sub.code})` : ''}
-                  </option>
-                ))}
-              </select>
+                <div className="font-sans font-semibold text-xs">
+                  From Semester Start ({semester.startDate})
+                </div>
+                <div
+                  className={`text-[11px] mt-0.5 ${
+                    slotStartFrom === 'semester_start'
+                      ? 'text-zinc-300'
+                      : 'text-text-secondary'
+                  }`}
+                >
+                  Includes earlier dates as Pending
+                </div>
+              </button>
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-1">
             <div className="flex flex-col gap-1">
@@ -388,106 +455,108 @@ export default function TimetableView({
               Add to Timetable
             </button>
           </div>
-        </form>
-      </Modal>
+        </form >
+      </Modal >
 
-      {/* Safe Delete Confirmation Modal */}
-      <Modal
-        open={safeDeleteTarget !== null}
-        onClose={() => setSafeDeleteTarget(null)}
-        title="Safe Delete Recurring Slot"
-        subtitle="Preserves attendance history and subject counts."
-      >
-        {safeDeleteTarget && (
-          <div className="flex flex-col gap-4">
-            <div className="bg-amber-50 border border-amber-200 rounded p-3.5 flex items-start gap-2.5 text-xs text-amber-900 leading-relaxed">
-              <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600" />
-              <div>
-                <strong>Safe Delete</strong> removes{' '}
-                <strong>
-                  {subjectMap.get(safeDeleteTarget.subjectId)?.name ?? 'this slot'}
-                </strong>{' '}
-                from your active timetable and removes its future Calendar classes. Past
-                occurrences remain preserved with the <code>Deleted</code> tag, and the
-                subject stays in Subjects with all attendance counts intact.
-              </div>
-            </div>
-            <div className="flex gap-1">
-              <button
-                type="button"
-                onClick={() => setSafeDeleteTarget(null)}
-                className="flex-1 py-2.5 rounded-full border border-border-default text-xs font-mono text-text-secondary cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmSafeDelete}
-                className="flex-1 py-2.5 rounded-full bg-red-600 text-white font-semibold text-xs uppercase tracking-wider hover:bg-red-700 cursor-pointer"
-              >
-                Confirm Safe Delete
-              </button>
-            </div>
-          </div>
-        )}
-      </Modal>
-
-      {/* Add Extra Class (Today Only) Modal */}
-      <Modal
-        open={isExtraOpen}
-        onClose={() => setIsExtraOpen(false)}
-        title="Add Extra Class (Today Only)"
-        subtitle={`Creates a one-time occurrence for ${todayLocal} (${semester.timezone}) tagged Extra.`}
-      >
-        <form onSubmit={handleAddExtra} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="tt-extra-subject"
-                className="text-[11px] font-mono uppercase text-text-secondary"
-              >
-                Subject *
-              </label>
-              <select
-                id="tt-extra-subject"
-                required
-                value={extraSubjectId}
-                onChange={(e) => setExtraSubjectId(e.target.value)}
-                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm text-text-primary"
-              >
-                {subjects.map((sub) => (
-                  <option key={sub.id} value={sub.id}>
-                    {sub.name}
-                  </option>
-                ))}
-              </select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="tt-extra-status"
-                className="text-[11px] font-mono uppercase text-text-secondary"
-              >
-                Initial Status
-              </label>
-              <select
-                id="tt-extra-status"
-                value={extraStatus}
-                onChange={(e) => setExtraStatus(e.target.value as AttendanceStatus)}
-                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm font-mono text-text-primary"
-              >
-                <option value="Pending">Pending</option>
-                <option value="Attended">Attended</option>
-                <option value="Missed">Missed</option>
-                <option value="Off">Off</option>
-              </select>
-          </div>
-          <button
-            type="submit"
-            className="w-full py-3 rounded-full bg-[#111315] text-white font-semibold text-xs uppercase tracking-wider hover:opacity-90 cursor-pointer"
-          >
-            Add Extra Class
-          </button>
-        </form>
-      </Modal>
+    {/* Safe Delete Confirmation Modal */ }
+    < Modal
+  open = { safeDeleteTarget !== null
+}
+onClose = {() => setSafeDeleteTarget(null)}
+title = "Safe Delete Recurring Slot"
+subtitle = "Preserves attendance history and subject counts."
+  >
+  { safeDeleteTarget && (
+    <div className="flex flex-col gap-4">
+      <div className="bg-amber-50 border border-amber-200 rounded p-3.5 flex items-start gap-2.5 text-xs text-amber-900 leading-relaxed">
+        <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600" />
+        <div>
+          <strong>Safe Delete</strong> removes{' '}
+          <strong>
+            {subjectMap.get(safeDeleteTarget.subjectId)?.name ?? 'this slot'}
+          </strong>{' '}
+          from your active timetable and hides all unmarked and future classes
+          from Dashboard and Calendar. Dates up to today with recorded
+          attendance stay preserved with the <code>Deleted</code> tag, keeping
+          your counts intact.
+        </div>
+      </div>
+      <div className="flex gap-1">
+        <button
+          type="button"
+          onClick={() => setSafeDeleteTarget(null)}
+          className="flex-1 py-2.5 rounded-full border border-border-default text-xs font-mono text-text-secondary cursor-pointer"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={handleConfirmSafeDelete}
+          className="flex-1 py-2.5 rounded-full bg-red-600 text-white font-semibold text-xs uppercase tracking-wider hover:bg-red-700 cursor-pointer"
+        >
+          Confirm Safe Delete
+        </button>
+      </div>
     </div>
+  )}
+      </Modal >
+
+  {/* Add Extra Class (Today Only) Modal */ }
+  < Modal
+open = { isExtraOpen }
+onClose = {() => setIsExtraOpen(false)}
+title = "Add Extra Class (Today Only)"
+subtitle = {`Creates a one-time occurrence for ${todayLocal} (${semester.timezone}) tagged Extra.`}
+      >
+  <form onSubmit={handleAddExtra} className="flex flex-col gap-4">
+    <div className="flex flex-col gap-1.5">
+      <label
+        htmlFor="tt-extra-subject"
+        className="text-[11px] font-mono uppercase text-text-secondary"
+      >
+        Subject *
+      </label>
+      <select
+        id="tt-extra-subject"
+        required
+        value={extraSubjectId}
+        onChange={(e) => setExtraSubjectId(e.target.value)}
+        className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm text-text-primary"
+      >
+        {subjects.map((sub) => (
+          <option key={sub.id} value={sub.id}>
+            {sub.name}
+          </option>
+        ))}
+      </select>
+    </div>
+    <div className="flex flex-col gap-1.5">
+      <label
+        htmlFor="tt-extra-status"
+        className="text-[11px] font-mono uppercase text-text-secondary"
+      >
+        Initial Status
+      </label>
+      <select
+        id="tt-extra-status"
+        value={extraStatus}
+        onChange={(e) => setExtraStatus(e.target.value as AttendanceStatus)}
+        className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm font-mono text-text-primary"
+      >
+        <option value="Pending">Pending</option>
+        <option value="Attended">Attended</option>
+        <option value="Missed">Missed</option>
+        <option value="Off">Off</option>
+      </select>
+    </div>
+    <button
+      type="submit"
+      className="w-full py-3 rounded-full bg-[#111315] text-white font-semibold text-xs uppercase tracking-wider hover:opacity-90 cursor-pointer"
+    >
+      Add Extra Class
+    </button>
+  </form>
+      </Modal >
+    </div >
   );
 }

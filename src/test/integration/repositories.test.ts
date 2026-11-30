@@ -18,6 +18,7 @@ import {
 } from '../../data/local/repositories/timetableRepo';
 import {
   addExtraOccurrenceToday,
+  deleteExtraOccurrence,
   setOccurrenceStatus,
 } from '../../data/local/repositories/occurrenceRepo';
 import {
@@ -120,18 +121,99 @@ describe('Dexie local repositories and invariants', () => {
     expect(pastSlot1.orderSnapshot).toBe(0); // historical preserved
     expect(todaySlot1.orderSnapshot).toBe(1); // today/future updated
 
-    // Safe delete slot1 on Aug 12: Aug 19 removed, Aug 5 & Aug 12 preserved + tagged Deleted
+    // Safe delete slot1 on Aug 12: Aug 12 (toggled back to Pending) & Aug 19 (future) removed;
+    // Aug 5 (Attended) preserved + tagged Deleted
     const safeDelRes = await safeDeleteRecurringSlot(slot1.data.slot.id, testDb, now);
     expect(safeDelRes.ok).toBe(true);
     if (!safeDelRes.ok) return;
-    expect(safeDelRes.data).toEqual({ removedFuture: 1, retainedHistory: 2 });
+    expect(safeDelRes.data).toEqual({ removedFuture: 2, retainedHistory: 1 });
 
     const sub1Occs = (await testDb.occurrences.where('subjectId').equals(sub1Res.data.id).toArray()).filter(
       (o) => o.deletedAt === null
     );
-    expect(sub1Occs.map((o) => o.classDate).sort()).toEqual(['2026-08-05', '2026-08-12']);
+    expect(sub1Occs.map((o) => o.classDate).sort()).toEqual(['2026-08-05']);
     expect(sub1Occs.every((o) => o.provenanceTag === 'Deleted')).toBe(true);
     expect(calculateAttendanceSummary(sub1Occs, 75).attended).toBe(1);
+  });
+
+  it('supports startFrom=today on addRecurringSlot, cleans unmarked deletes, and keeps marked Today', async () => {
+    const now = new Date('2026-08-12T10:00:00Z'); // Wednesday
+    const semRes = await createSemester(
+      {
+        name: 'StartFrom Sem',
+        startDate: '2026-08-01',
+        endDate: '2026-08-20',
+        timezone: 'UTC',
+      },
+      testDb,
+      now
+    );
+    if (!semRes.ok) throw new Error('failed');
+    const subRes = await createSubject(
+      { semesterId: semRes.data.id, name: 'Networks' },
+      testDb,
+      now
+    );
+    if (!subRes.ok) throw new Error('failed');
+
+    // startFrom: 'today' creates Aug 12 & Aug 19 only (not Aug 5)
+    const todaySlot = await addRecurringSlot(
+      {
+        semesterId: semRes.data.id,
+        subjectId: subRes.data.id,
+        weekday: 3,
+        startFrom: 'today',
+      },
+      testDb,
+      now
+    );
+    expect(todaySlot.ok).toBe(true);
+    if (!todaySlot.ok) return;
+    expect(todaySlot.data.generatedCount).toBe(2);
+
+    // Deleting immediately while all Pending leaves 0 active occurrences
+    const immediateDel = await safeDeleteRecurringSlot(todaySlot.data.slot.id, testDb, now);
+    expect(immediateDel.ok && immediateDel.data).toEqual({
+      removedFuture: 2,
+      retainedHistory: 0,
+    });
+
+    // Add from semester_start, mark today (Aug 12) Missed, leave Aug 5 Pending, then Safe Delete
+    const fullSlot = await addRecurringSlot(
+      {
+        semesterId: semRes.data.id,
+        subjectId: subRes.data.id,
+        weekday: 3,
+        startFrom: 'semester_start',
+      },
+      testDb,
+      now
+    );
+    expect(fullSlot.ok && fullSlot.data.generatedCount).toBe(3);
+    if (!fullSlot.ok) return;
+
+    const aug12Occ = (await testDb.occurrences.toArray()).find(
+      (o) =>
+        o.recurringSlotId === fullSlot.data.slot.id && o.classDate === '2026-08-12'
+    )!;
+    await setOccurrenceStatus(aug12Occ.id, 'Missed', null, testDb, now);
+
+    const delWithMarkedToday = await safeDeleteRecurringSlot(
+      fullSlot.data.slot.id,
+      testDb,
+      now
+    );
+    expect(delWithMarkedToday.ok && delWithMarkedToday.data).toEqual({
+      removedFuture: 2, // Aug 5 (Pending) + Aug 19 (future)
+      retainedHistory: 1, // Aug 12 (Missed) stays
+    });
+
+    const activeOccs = (
+      await testDb.occurrences.where('subjectId').equals(subRes.data.id).toArray()
+    ).filter((o) => o.deletedAt === null);
+    expect(activeOccs.map((o) => o.classDate)).toEqual(['2026-08-12']);
+    expect(activeOccs[0].status).toBe('Missed');
+    expect(activeOccs[0].provenanceTag).toBe('Deleted');
   });
 
   it('enforces Extra today-only guard and duplicates semester without history', async () => {
@@ -292,5 +374,63 @@ describe('Dexie local repositories and invariants', () => {
       new Date('2026-08-25T00:00:00Z')
     );
     expect(restoredSem.ok && restoredSem.data.status).toBe('archived');
+  });
+
+  it('allows deleting Extra occurrences while rejecting recurring occurrences', async () => {
+    const now = new Date('2026-08-12T10:00:00Z');
+    const semRes = await createSemester(
+      {
+        name: 'Extra Delete Sem',
+        startDate: '2026-08-01',
+        endDate: '2026-08-20',
+        timezone: 'UTC',
+      },
+      testDb,
+      now
+    );
+    if (!semRes.ok) throw new Error('failed');
+    const subRes = await createSubject(
+      { semesterId: semRes.data.id, name: 'OS' },
+      testDb,
+      now
+    );
+    if (!subRes.ok) throw new Error('failed');
+
+    await addRecurringSlot(
+      { semesterId: semRes.data.id, subjectId: subRes.data.id, weekday: 3 },
+      testDb,
+      now
+    );
+    const extraRes = await addExtraOccurrenceToday(
+      {
+        semesterId: semRes.data.id,
+        subjectId: subRes.data.id,
+        classDate: '2026-08-12',
+        initialStatus: 'Attended',
+      },
+      testDb,
+      now
+    );
+    expect(extraRes.ok).toBe(true);
+    if (!extraRes.ok) return;
+
+    const recurringOcc = (await testDb.occurrences.toArray()).find(
+      (o) => o.origin === 'recurring'
+    )!;
+    const rejectRecurring = await deleteExtraOccurrence(recurringOcc.id, testDb);
+    expect(rejectRecurring.ok).toBe(false);
+    if (!rejectRecurring.ok) {
+      expect(rejectRecurring.code).toBe('VALIDATION_ERROR');
+    }
+
+    const delRes = await deleteExtraOccurrence(extraRes.data.id, testDb);
+    expect(delRes.ok).toBe(true);
+    expect(await testDb.occurrences.get(extraRes.data.id)).toBeUndefined();
+    expect(
+      await testDb.attendanceHistory
+        .where('occurrenceId')
+        .equals(extraRes.data.id)
+        .count()
+    ).toBe(0);
   });
 });

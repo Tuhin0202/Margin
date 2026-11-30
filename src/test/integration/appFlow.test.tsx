@@ -40,7 +40,9 @@ describe('Margin v1 App flow', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Save Subject/i }));
 
-    expect(await screen.findByText('Linear Algebra')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Linear Algebra' })
+    ).toBeInTheDocument();
 
     // Click subject tile to expand morphing panel and open Edit page
     fireEvent.click(screen.getByRole('button', { name: /Linear Algebra/i }));
@@ -87,5 +89,72 @@ describe('Margin v1 App flow', () => {
     expect(
       await screen.findByText('No recurring classes scheduled on Tuesday.')
     ).toBeInTheDocument();
+
+    // Add Extra class on Dashboard, confirm Dashboard has no delete button, then delete in Calendar
+    fireEvent.click(document.getElementById('nav-dashboard')!);
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Add Extra Class \(Today\)/i })
+    );
+    fireEvent.click(
+      await screen.findByRole('button', { name: /^Add Extra Class$/i })
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'Linear Algebra' })
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Delete extra/i })
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(document.getElementById('nav-calendar')!);
+    const deleteExtraBtn = await screen.findByRole('button', {
+      name: /Delete extra Linear Algebra/i,
+    });
+    fireEvent.click(deleteExtraBtn);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', { name: /Delete extra Linear Algebra/i })
+      ).not.toBeInTheDocument();
+    });
+
+    // Add a recurring slot on Today's weekday in Timetable with "Start Today", verify on Dashboard,
+    // then Safe Delete it immediately and confirm it is gone from Dashboard and Calendar
+    fireEvent.click(document.getElementById('nav-timetable')!);
+    const jsDay = new Date().getDay();
+    const todayShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][jsDay];
+    fireEvent.click(screen.getByRole('tab', { name: new RegExp(`^${todayShort}\\b`, 'i') }));
+    fireEvent.click(screen.getByRole('button', { name: /Add Slot/i }));
+    const startTodayRadio = await screen.findByRole('radio', { name: /Start Today/i });
+    expect(startTodayRadio).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(screen.getByRole('button', { name: /Add to Timetable/i }));
+    expect(await screen.findByRole('button', { name: /Safe delete Linear Algebra/i })).toBeInTheDocument();
+
+    fireEvent.click(document.getElementById('nav-dashboard')!);
+    expect(
+      await screen.findByRole('heading', { name: 'Linear Algebra' })
+    ).toBeInTheDocument();
+
+    fireEvent.click(document.getElementById('nav-timetable')!);
+    fireEvent.click(screen.getByRole('tab', { name: new RegExp(`^${todayShort}\\b`, 'i') }));
+    fireEvent.click(await screen.findByRole('button', { name: /Safe delete Linear Algebra/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Confirm Safe Delete/i }));
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('button', { name: /Safe delete Linear Algebra/i })
+      ).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(document.getElementById('nav-dashboard')!);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('heading', { name: 'Linear Algebra' })
+      ).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(document.getElementById('nav-calendar')!);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('heading', { name: 'Linear Algebra' })
+      ).not.toBeInTheDocument();
+    });
   });
 });

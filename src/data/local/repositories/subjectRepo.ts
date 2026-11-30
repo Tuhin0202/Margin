@@ -1,7 +1,9 @@
 import { MarginDB, db as defaultDb } from '../db';
 import { LOCAL_NAMESPACE, LocalSubject, TxResult } from '../../../domain/types';
 import { createUuid } from '../../../domain/recurrence/engine';
+import { getLocalDateInTimezone } from '../../../domain/semester/lifecycle';
 import { DomainTxError, runLocalTx } from './tx';
+import { pruneOccurrencesOnDelete } from './occurrenceRepo';
 
 export interface CreateSubjectInput {
   semesterId: string;
@@ -124,7 +126,8 @@ export async function updateSubject(
  * Soft-delete subject to Trash:
  * - Marks subject deletedAt
  * - Deactivates recurring slots so no new occurrences are generated
- * - Preserves all occurrences and attendance history
+ * - Soft-removes future and unmarked Pending occurrences; preserves marked records
+ *   (classDate <= todayLocal && status !== 'Pending') tagged 'Deleted' for history.
  */
 export async function softDeleteSubject(
   subjectId: string,
@@ -134,13 +137,24 @@ export async function softDeleteSubject(
   return runLocalTx(
     database,
     'rw',
-    [database.subjects, database.recurringSlots],
+    [
+      database.semesters,
+      database.subjects,
+      database.recurringSlots,
+      database.occurrences,
+    ],
     async () => {
       const existing = await database.subjects.get(subjectId);
       if (!existing || existing.deletedAt !== null) {
         throw new DomainTxError('NOT_FOUND', 'Subject not found.');
       }
 
+      const semester = await database.semesters.get(existing.semesterId);
+      if (!semester) {
+        throw new DomainTxError('NOT_FOUND', 'Semester not found.');
+      }
+
+      const todayLocal = getLocalDateInTimezone(semester.timezone, now);
       const nowIso = now.toISOString();
       const updatedSubject: LocalSubject = {
         ...existing,
@@ -165,6 +179,17 @@ export async function softDeleteSubject(
           deactivatedSlotsCount += 1;
         }
       }
+
+      const subjectOccurrences = await database.occurrences
+        .where('subjectId')
+        .equals(subjectId)
+        .toArray();
+      await pruneOccurrencesOnDelete(
+        subjectOccurrences,
+        todayLocal,
+        nowIso,
+        database
+      );
 
       return { subject: updatedSubject, deactivatedSlotsCount };
     }
