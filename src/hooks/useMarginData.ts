@@ -37,6 +37,15 @@ export function useMarginData() {
     return typeof row?.value === 'string' ? row.value : detectDeviceTimezone();
   }, [], detectDeviceTimezone());
 
+  const studentNameSetting = useLiveQuery(async () => {
+    const row = await db.settings.get(
+      `${LOCAL_NAMESPACE}:${SETTING_KEYS.STUDENT_NAME}`
+    );
+    return typeof row?.value === 'string' && row.value.trim()
+      ? row.value.trim()
+      : 'Student';
+  }, [], 'Student');
+
   const nonTrashedSemesters = allSemesters.filter((s) => s.deletedAt === null);
   const trashedSemesters = allSemesters.filter((s) => s.deletedAt !== null);
 
@@ -107,5 +116,6 @@ export function useMarginData() {
     occurrences: allOccurrences.filter((o) => o.deletedAt === null),
     attendanceHistory,
     defaultTimezone: defaultTimezoneSetting,
+    studentName: studentNameSetting,
   };
 }

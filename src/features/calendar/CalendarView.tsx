@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -25,6 +25,7 @@ interface CalendarViewProps {
   subjects: LocalSubject[];
   occurrences: LocalOccurrence[];
   attendanceHistory: LocalAttendanceHistory[];
+  requestedDate?: string | null;
   onError: (msg: string) => void;
   onNotice: (msg: string) => void;
 }
@@ -55,6 +56,7 @@ export default function CalendarView({
   subjects,
   occurrences,
   attendanceHistory,
+  requestedDate,
   onError,
   onNotice,
 }: CalendarViewProps) {
@@ -73,13 +75,19 @@ export default function CalendarView({
   const [extraSubjectId, setExtraSubjectId] = useState(subjects[0]?.id ?? '');
   const [extraStatus, setExtraStatus] = useState<AttendanceStatus>('Pending');
 
+  useEffect(() => {
+    if (!requestedDate || !/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) return;
+    const [y, m] = requestedDate.split('-').map(Number);
+    setCurrentYear(y);
+    setCurrentMonthIdx(m - 1);
+    setSelectedDate(requestedDate);
+  }, [requestedDate]);
+
   const subjectMap = useMemo(
     () => new Map(subjects.map((s) => [s.id, s])),
     [subjects]
   );
 
-  // Include occurrences even if their subject was soft-deleted so historical counts stay visible,
-  // or filter to semester subjects (active + historical Deleted provenance).
   const occurrencesByDate = useMemo(() => {
     const map = new Map<string, LocalOccurrence[]>();
     for (const occ of occurrences) {
@@ -116,7 +124,7 @@ export default function CalendarView({
 
   const startDayOffset = useMemo(() => {
     const firstWeekday = new Date(currentYear, currentMonthIdx, 1).getDay();
-    return (firstWeekday + 6) % 7; // Mon=0..Sun=6
+    return (firstWeekday + 6) % 7;
   }, [currentYear, currentMonthIdx]);
 
   const selectedOccurrences = occurrencesByDate.get(selectedDate) ?? [];
@@ -180,22 +188,22 @@ export default function CalendarView({
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1 pb-1">
         <div>
-          <h1 className="font-sans text-3xl md:text-5xl font-black tracking-tight text-white">
+          <span className="text-xs font-mono text-text-secondary">
+            {semester.name} • {semester.startDate} → {semester.endDate}
+          </span>
+          <h1 className="font-sans text-3xl md:text-5xl font-bold tracking-tight text-text-primary mt-1">
             Calendar
           </h1>
-          <p className="text-sm text-zinc-400 font-sans mt-1">
-            Select a date to view and mark that day&apos;s scheduled classes.
-          </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
             onClick={() => jumpToDate(todayLocal)}
-            className="px-3.5 py-2 rounded-full bg-bg-secondary-surface border border-border-default hover:border-white text-xs font-mono text-white cursor-pointer"
+            className="px-4 py-2 rounded-full bg-bg-secondary-surface border border-border-default hover:border-border-heavy text-xs font-mono font-semibold text-text-primary cursor-pointer"
           >
             Today ({todayLocal})
           </button>
@@ -203,7 +211,7 @@ export default function CalendarView({
             <button
               type="button"
               onClick={() => jumpToDate(nextPendingDate)}
-              className="px-3.5 py-2 rounded-full bg-amber-950/30 border border-amber-500/30 text-xs font-mono text-amber-300 flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-full bg-amber-50 border border-amber-200 text-xs font-mono font-semibold text-amber-800 flex items-center gap-1.5 cursor-pointer"
             >
               <Clock size={12} />
               Next Pending ({nextPendingDate})
@@ -212,26 +220,26 @@ export default function CalendarView({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Month Grid */}
-        <div className="lg:col-span-7 bg-bg-secondary-surface border border-border-default rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-start">
+        {/* Month Grid Card */}
+        <div className="lg:col-span-7 bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <button
               type="button"
               onClick={handlePrevMonth}
               aria-label="Previous month"
-              className="p-2 rounded-xl bg-bg-primary border border-border-default text-zinc-300 hover:text-white cursor-pointer"
+              className="p-2.5 rounded-full bg-bg-secondary border border-border-default text-text-primary hover:border-border-heavy cursor-pointer"
             >
               <ChevronLeft size={16} />
             </button>
-            <h2 className="font-sans text-lg font-bold text-white">
+            <h2 className="font-sans text-lg font-bold text-text-primary">
               {MONTHS[currentMonthIdx]} {currentYear}
             </h2>
             <button
               type="button"
               onClick={handleNextMonth}
               aria-label="Next month"
-              className="p-2 rounded-xl bg-bg-primary border border-border-default text-zinc-300 hover:text-white cursor-pointer"
+              className="p-2.5 rounded-full bg-bg-secondary border border-border-default text-text-primary hover:border-border-heavy cursor-pointer"
             >
               <ChevronRight size={16} />
             </button>
@@ -241,7 +249,7 @@ export default function CalendarView({
             {WEEKDAY_HEADERS.map((h) => (
               <div
                 key={h}
-                className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 py-1"
+                className="text-[10px] font-mono uppercase tracking-wider text-text-tertiary py-1"
               >
                 {h}
               </div>
@@ -270,25 +278,23 @@ export default function CalendarView({
                   onClick={() => setSelectedDate(dateKey)}
                   aria-pressed={isSelected}
                   aria-label={`${dateKey}: ${dayOccs.length} classes (${attended} attended, ${missed} missed, ${pending} pending)`}
-                  className={`min-h-[58px] p-1.5 rounded-xl border flex flex-col items-center justify-between transition-all cursor-pointer ${
-                    isSelected
-                      ? 'bg-white text-black border-white'
+                  className={`min-h-[60px] p-1.5 rounded-lg border flex flex-col items-center justify-between transition-all cursor-pointer ${isSelected
+                      ? 'bg-[#111315] text-white border-[#111315]'
                       : isToday
-                        ? 'bg-bg-secondary border-zinc-400 text-white'
+                        ? 'bg-[#86EFAC]/30 border-[#16A34A]/40 text-text-primary'
                         : inSemester
-                          ? 'bg-bg-primary border-border-default text-zinc-200 hover:border-border-heavy'
-                          : 'bg-bg-primary/40 border-border-light text-zinc-500 hover:border-border-default'
-                  }`}
+                          ? 'bg-bg-secondary border-border-default text-text-primary hover:border-border-heavy'
+                          : 'bg-bg-primary/50 border-border-light text-text-tertiary hover:border-border-default'
+                    }`}
                 >
                   <div className="flex items-center gap-1">
                     <span className="text-xs font-mono font-bold">{day}</span>
                     {isToday && (
                       <span
-                        className={`text-[8px] font-mono uppercase px-1 rounded ${
-                          isSelected
-                            ? 'bg-black/15 text-black'
-                            : 'bg-white/15 text-white'
-                        }`}
+                        className={`text-[8px] font-mono uppercase px-1 rounded ${isSelected
+                            ? 'bg-white/20 text-white'
+                            : 'bg-[#111315] text-white'
+                          }`}
                       >
                         Today
                       </span>
@@ -300,7 +306,7 @@ export default function CalendarView({
                       {attended > 0 && (
                         <span
                           className={
-                            isSelected ? 'text-emerald-800 font-bold' : 'text-emerald-400'
+                            isSelected ? 'text-[#86EFAC] font-bold' : 'text-emerald-700 font-bold'
                           }
                         >
                           {attended}A
@@ -309,7 +315,7 @@ export default function CalendarView({
                       {missed > 0 && (
                         <span
                           className={
-                            isSelected ? 'text-red-700 font-bold' : 'text-red-400'
+                            isSelected ? 'text-red-300 font-bold' : 'text-red-600 font-bold'
                           }
                         >
                           {missed}M
@@ -318,14 +324,16 @@ export default function CalendarView({
                       {pending > 0 && (
                         <span
                           className={
-                            isSelected ? 'text-amber-800 font-bold' : 'text-amber-400'
+                            isSelected ? 'text-amber-300 font-bold' : 'text-amber-700 font-bold'
                           }
                         >
                           {pending}P
                         </span>
                       )}
                       {attended === 0 && missed === 0 && pending === 0 && (
-                        <span className="text-zinc-500">{dayOccs.length}O</span>
+                        <span className={isSelected ? 'text-zinc-300' : 'text-text-tertiary'}>
+                          {dayOccs.length}O
+                        </span>
                       )}
                     </div>
                   )}
@@ -335,17 +343,17 @@ export default function CalendarView({
           </div>
         </div>
 
-        {/* Selected-Date Class List */}
-        <div className="lg:col-span-5 bg-bg-secondary-surface border border-border-default rounded-2xl p-5 flex flex-col gap-4">
-          <div className="flex items-start justify-between gap-3">
+        {/* Selected-Date Focus Card */}
+        <div className="lg:col-span-5 bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-4">
+          <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-500">
+              <span className="text-[10px] font-mono uppercase tracking-widest text-text-tertiary">
                 Selected Date
               </span>
-              <h2 className="font-sans text-xl font-bold text-white mt-0.5">
+              <h2 className="font-sans text-xl font-bold text-text-primary mt-0.5">
                 {selectedDate}
                 {selectedDate === todayLocal && (
-                  <span className="ml-2 text-xs font-mono text-emerald-400">
+                  <span className="ml-2 text-xs font-mono text-emerald-700">
                     (Today)
                   </span>
                 )}
@@ -360,7 +368,7 @@ export default function CalendarView({
                   setExtraStatus('Pending');
                   setIsExtraOpen(true);
                 }}
-                className="px-3 py-1.5 rounded-full bg-bg-primary border border-border-default hover:border-white text-xs font-mono text-white flex items-center gap-1.5 shrink-0 cursor-pointer"
+                className="px-3.5 py-2 rounded-full bg-[#111315] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
                 <Sparkles size={12} />
                 Add Extra
@@ -369,16 +377,16 @@ export default function CalendarView({
           </div>
 
           {selectedOccurrences.length === 0 ? (
-            <div className="bg-bg-primary border border-border-default rounded-xl p-6 text-center text-xs text-zinc-400">
+            <div className="bg-bg-secondary border border-border-default rounded-lg p-6 text-center text-xs text-text-secondary">
               No class occurrences scheduled on {selectedDate}.
               {selectedDate !== todayLocal && (
-                <p className="mt-1 text-zinc-500">
+                <p className="mt-1 text-text-tertiary">
                   One-time Extra classes can only be added for today ({todayLocal}).
                 </p>
               )}
             </div>
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
               {selectedOccurrences.map((occ, idx) => (
                 <OccurrenceCard
                   key={occ.id}
@@ -395,7 +403,6 @@ export default function CalendarView({
         </div>
       </div>
 
-      {/* Today-Only Extra Class Modal */}
       <Modal
         open={isExtraOpen}
         onClose={() => setIsExtraOpen(false)}
@@ -404,40 +411,48 @@ export default function CalendarView({
       >
         <form onSubmit={handleAddExtra} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-mono uppercase text-zinc-400">
-              Subject *
-            </label>
-            <select
-              required
-              value={extraSubjectId}
-              onChange={(e) => setExtraSubjectId(e.target.value)}
-              className="bg-bg-primary border border-border-default rounded-xl px-3 py-2.5 text-sm text-white"
-            >
-              {subjects.map((sub) => (
-                <option key={sub.id} value={sub.id}>
-                  {sub.name}
-                </option>
-              ))}
-            </select>
+              <label
+                htmlFor="cal-extra-subject"
+                className="text-[11px] font-mono uppercase text-text-secondary"
+              >
+                Subject *
+              </label>
+              <select
+                id="cal-extra-subject"
+                required
+                value={extraSubjectId}
+                onChange={(e) => setExtraSubjectId(e.target.value)}
+                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm text-text-primary"
+              >
+                {subjects.map((sub) => (
+                  <option key={sub.id} value={sub.id}>
+                    {sub.name}
+                  </option>
+                ))}
+              </select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-mono uppercase text-zinc-400">
-              Initial Status
-            </label>
-            <select
-              value={extraStatus}
-              onChange={(e) => setExtraStatus(e.target.value as AttendanceStatus)}
-              className="bg-bg-primary border border-border-default rounded-xl px-3 py-2.5 text-sm font-mono text-white"
-            >
-              <option value="Pending">Pending</option>
-              <option value="Attended">Attended</option>
-              <option value="Missed">Missed</option>
-              <option value="Off">Off</option>
-            </select>
+              <label
+                htmlFor="cal-extra-status"
+                className="text-[11px] font-mono uppercase text-text-secondary"
+              >
+                Initial Status
+              </label>
+              <select
+                id="cal-extra-status"
+                value={extraStatus}
+                onChange={(e) => setExtraStatus(e.target.value as AttendanceStatus)}
+                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm font-mono text-text-primary"
+              >
+                <option value="Pending">Pending</option>
+                <option value="Attended">Attended</option>
+                <option value="Missed">Missed</option>
+                <option value="Off">Off</option>
+              </select>
           </div>
           <button
             type="submit"
-            className="w-full py-2.5 rounded-full bg-white text-black font-bold text-xs uppercase tracking-wider hover:bg-zinc-200 cursor-pointer"
+            className="w-full py-3 rounded-full bg-[#111315] text-white font-semibold text-xs uppercase tracking-wider hover:opacity-90 cursor-pointer"
           >
             Add Extra Class
           </button>

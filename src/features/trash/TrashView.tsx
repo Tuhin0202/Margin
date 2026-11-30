@@ -53,9 +53,7 @@ export default function TrashView({
       onError(res.message);
       return;
     }
-    onNotice(
-      `Restored semester "${sem.name}" (${res.data.status}).`
-    );
+    onNotice(`Restored semester "${sem.name}" (${res.data.status}).`);
   };
 
   const handlePermanentDelete = async (e: React.FormEvent) => {
@@ -82,26 +80,25 @@ export default function TrashView({
   const isEmpty = trashedSubjects.length === 0 && trashedSemesters.length === 0;
 
   return (
-    <div className="flex flex-col gap-6 max-w-4xl">
-      <div>
-        <h1 className="font-sans text-3xl md:text-5xl font-black tracking-tight text-white">
+    <div className="flex flex-col gap-2">
+      <div className="px-1 pb-1">
+        <span className="text-xs font-mono text-text-secondary">
+          90-day retention before permanent deletion
+        </span>
+        <h1 className="font-sans text-3xl md:text-5xl font-bold tracking-tight text-text-primary mt-1">
           Trash
         </h1>
-        <p className="text-sm text-zinc-400 font-sans mt-1">
-          Deleted subjects and semesters are retained for 90 days before automatic
-          permanent removal.
-        </p>
       </div>
 
       {isEmpty ? (
-        <div className="bg-bg-secondary-surface border border-border-default rounded-2xl p-8 text-center text-zinc-400 text-sm">
+        <div className="bg-bg-secondary-surface border border-border-default rounded-xl p-10 text-center text-text-secondary text-sm">
           Trash is empty.
         </div>
       ) : (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-2">
           {trashedSemesters.length > 0 && (
-            <section className="flex flex-col gap-3">
-              <h2 className="text-xs font-mono uppercase tracking-widest text-zinc-400">
+            <section className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-2">
+              <h2 className="text-xs font-mono uppercase tracking-widest text-text-secondary">
                 Deleted Semesters
               </h2>
               {trashedSemesters.map((sem) => {
@@ -111,19 +108,21 @@ export default function TrashView({
                 return (
                   <div
                     key={sem.id}
-                    className="bg-bg-secondary-surface border border-border-default rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="bg-bg-secondary border border-border-default rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div>
-                      <div className="font-sans font-bold text-white">{sem.name}</div>
-                      <div className="text-xs font-mono text-zinc-400 mt-0.5">
+                      <div className="font-sans font-bold text-text-primary">
+                        {sem.name}
+                      </div>
+                      <div className="text-xs font-mono text-text-secondary mt-0.5">
                         {sem.startDate} → {sem.endDate} • {daysLeft} days left
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => handleRestoreSemester(sem)}
-                        className="px-3.5 py-2 rounded-xl bg-bg-primary border border-border-default hover:border-white text-xs font-mono text-white flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 rounded-full bg-[#111315] text-white text-xs font-mono flex items-center gap-1.5 cursor-pointer"
                       >
                         <RotateCcw size={13} />
                         Restore
@@ -134,7 +133,7 @@ export default function TrashView({
                           setConfirmedChecked(false);
                           setConfirmTarget({ kind: 'semester', item: sem });
                         }}
-                        className="px-3.5 py-2 rounded-xl bg-red-950/30 border border-red-500/30 hover:bg-red-950/50 text-xs font-mono text-red-300 flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 rounded-full bg-red-50 border border-red-200 hover:bg-red-100 text-xs font-mono text-red-700 flex items-center gap-1.5 cursor-pointer"
                       >
                         <Trash2 size={13} />
                         Delete Forever
@@ -147,8 +146,8 @@ export default function TrashView({
           )}
 
           {trashedSubjects.length > 0 && (
-            <section className="flex flex-col gap-3">
-              <h2 className="text-xs font-mono uppercase tracking-widest text-zinc-400">
+            <section className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-2">
+              <h2 className="text-xs font-mono uppercase tracking-widest text-text-secondary">
                 Deleted Subjects
               </h2>
               {trashedSubjects.map((sub) => {
@@ -158,27 +157,27 @@ export default function TrashView({
                 return (
                   <div
                     key={sub.id}
-                    className="bg-bg-secondary-surface border border-border-default rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="bg-bg-secondary border border-border-default rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div>
-                      <div className="font-sans font-bold text-white">
+                      <div className="font-sans font-bold text-text-primary">
                         {sub.name}{' '}
                         {sub.code && (
-                          <span className="text-xs font-mono text-zinc-400">
+                          <span className="text-xs font-mono text-text-secondary">
                             ({sub.code})
                           </span>
                         )}
                       </div>
-                      <div className="text-xs font-mono text-zinc-400 mt-0.5">
+                      <div className="text-xs font-mono text-text-secondary mt-0.5">
                         Semester: {semesterNameMap.get(sub.semesterId) ?? 'Unknown'} •{' '}
                         {daysLeft} days left • Restoring keeps history, not timetable slots
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => handleRestoreSubject(sub)}
-                        className="px-3.5 py-2 rounded-xl bg-bg-primary border border-border-default hover:border-white text-xs font-mono text-white flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 rounded-full bg-[#111315] text-white text-xs font-mono flex items-center gap-1.5 cursor-pointer"
                       >
                         <RotateCcw size={13} />
                         Restore
@@ -189,7 +188,7 @@ export default function TrashView({
                           setConfirmedChecked(false);
                           setConfirmTarget({ kind: 'subject', item: sub });
                         }}
-                        className="px-3.5 py-2 rounded-xl bg-red-950/30 border border-red-500/30 hover:bg-red-950/50 text-xs font-mono text-red-300 flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 rounded-full bg-red-50 border border-red-200 hover:bg-red-100 text-xs font-mono text-red-700 flex items-center gap-1.5 cursor-pointer"
                       >
                         <Trash2 size={13} />
                         Delete Forever
@@ -211,36 +210,36 @@ export default function TrashView({
       >
         {confirmTarget && (
           <form onSubmit={handlePermanentDelete} className="flex flex-col gap-4">
-            <div className="bg-red-950/30 border border-red-500/30 rounded-xl p-3.5 flex items-start gap-2.5 text-xs text-red-300">
-              <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+            <div className="bg-red-50 border border-red-200 rounded-lg p-3.5 flex items-start gap-2.5 text-xs text-red-800">
+              <AlertTriangle size={16} className="shrink-0 mt-0.5 text-red-600" />
               <span>
                 Permanently deleting{' '}
                 <strong>{confirmTarget.item.name}</strong> removes all associated
                 occurrences and attendance history from this device immediately.
               </span>
             </div>
-            <label className="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+            <label className="flex items-center gap-1 text-xs text-text-primary cursor-pointer">
               <input
                 type="checkbox"
                 checked={confirmedChecked}
                 onChange={(e) => setConfirmedChecked(e.target.checked)}
-                className="accent-red-500"
+                className="accent-red-600"
               />
               I understand this permanently erases all records for this{' '}
               {confirmTarget.kind}.
             </label>
-            <div className="flex gap-2">
+            <div className="flex gap-1">
               <button
                 type="button"
                 onClick={() => setConfirmTarget(null)}
-                className="flex-1 py-2.5 rounded-full border border-border-default text-xs font-mono text-zinc-300 cursor-pointer"
+                className="flex-1 py-2.5 rounded-full border border-border-default text-xs font-mono text-text-secondary cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={!confirmedChecked}
-                className="flex-1 py-2.5 rounded-full bg-red-500 text-white font-bold text-xs uppercase tracking-wider disabled:opacity-40 cursor-pointer"
+                className="flex-1 py-2.5 rounded-full bg-red-600 text-white font-semibold text-xs uppercase tracking-wider disabled:opacity-40 cursor-pointer"
               >
                 Delete Permanently
               </button>

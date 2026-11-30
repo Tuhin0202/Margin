@@ -15,6 +15,7 @@ interface OccurrenceCardProps {
   history?: LocalAttendanceHistory[];
   onToggleStatus: (occurrenceId: string, status: AttendanceStatus) => void;
   showHistoryToggle?: boolean;
+  showBadges?: boolean;
 }
 
 export function OccurrenceCard({
@@ -24,6 +25,7 @@ export function OccurrenceCard({
   history = [],
   onToggleStatus,
   showHistoryToggle = false,
+  showBadges = true,
 }: OccurrenceCardProps) {
   const [historyOpen, setHistoryOpen] = useState(false);
 
@@ -37,38 +39,35 @@ export function OccurrenceCard({
       status: 'Attended',
       label: 'Attended',
       icon: Check,
-      activeClass: 'bg-white text-black border-white',
+      activeClass: 'bg-[#111315] text-white border-[#111315]',
     },
     {
       status: 'Missed',
       label: 'Missed',
       icon: X,
-      activeClass: 'bg-red-950/60 text-red-300 border-red-500/40',
+      activeClass: 'bg-red-50 text-red-700 border-red-300',
     },
     {
       status: 'Off',
       label: 'Off',
       icon: MinusCircle,
-      activeClass: 'bg-zinc-800 text-zinc-200 border-zinc-500/50',
+      activeClass: 'bg-bg-tertiary text-text-primary border-border-heavy',
     },
   ];
 
   return (
-    <div className="bg-bg-secondary-surface border border-border-default rounded-2xl p-4 flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-start gap-3 min-w-0">
-          <span className="w-7 h-7 rounded-lg bg-bg-primary border border-border-default flex items-center justify-center font-mono text-[11px] font-bold text-zinc-400 shrink-0 mt-0.5">
+    <div className="bg-bg-secondary border border-border-default rounded-lg p-4 flex flex-col gap-1.5">
+      <div className="flex items-start justify-between gap-1">
+        <div className="flex items-start gap-1 min-w-0">
+          <span className="w-7 h-7 rounded-md bg-bg-secondary-surface border border-border-default flex items-center justify-center font-mono text-[11px] font-bold text-text-secondary shrink-0 mt-0.5">
             #{orderNumber}
           </span>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-sans font-bold text-base text-white truncate">
-                {subject?.name ?? 'Deleted Subject'}
-              </h3>
-              <ProvenanceBadge tag={occurrence.provenanceTag} />
-            </div>
+            <h3 className="font-sans font-bold text-base text-text-primary truncate">
+              {subject?.name ?? 'Deleted Subject'}
+            </h3>
             {(subject?.code || subject?.room || subject?.teacher) && (
-              <div className="text-xs font-mono text-zinc-400 mt-0.5 truncate">
+              <div className="text-xs font-mono text-text-secondary mt-0.5 truncate">
                 {[subject.code, subject.room, subject.teacher]
                   .filter(Boolean)
                   .join(' • ')}
@@ -77,23 +76,30 @@ export function OccurrenceCard({
           </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <StatusBadge status={occurrence.status} />
-          {showHistoryToggle && history.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setHistoryOpen(!historyOpen)}
-              aria-expanded={historyOpen}
-              aria-label="Toggle edit history"
-              className="p-1.5 rounded-lg bg-bg-primary border border-border-default text-zinc-400 hover:text-white cursor-pointer"
-            >
-              <History size={13} />
-            </button>
-          )}
-        </div>
+        {(showBadges || (showHistoryToggle && history.length > 0)) && (
+          <div className="flex items-center gap-2.5 shrink-0">
+            {showBadges && (
+              <>
+                <ProvenanceBadge tag={occurrence.provenanceTag} />
+                <StatusBadge status={occurrence.status} />
+              </>
+            )}
+            {showHistoryToggle && history.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setHistoryOpen(!historyOpen)}
+                aria-expanded={historyOpen}
+                aria-label="Toggle edit history"
+                className="p-1.5 rounded bg-bg-secondary-surface border border-border-default text-text-secondary hover:text-text-primary cursor-pointer"
+              >
+                <History size={13} />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-1">
         {buttons.map((btn) => {
           const Icon = btn.icon;
           const isActive = occurrence.status === btn.status;
@@ -108,10 +114,10 @@ export function OccurrenceCard({
                   : `Mark as ${btn.label}`
               }
               onClick={() => onToggleStatus(occurrence.id, btn.status)}
-              className={`py-2 px-2 rounded-xl border text-[11px] font-mono font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`py-2 px-2 rounded-full border text-[11px] font-mono font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 isActive
                   ? btn.activeClass
-                  : 'bg-bg-primary text-zinc-400 border-border-default hover:text-white hover:border-border-heavy'
+                  : 'bg-bg-secondary-surface text-text-secondary border-border-default hover:text-text-primary hover:border-border-heavy'
               }`}
             >
               <Icon size={13} />
@@ -123,13 +129,13 @@ export function OccurrenceCard({
 
       {historyOpen && history.length > 0 && (
         <div className="border-t border-border-default pt-2.5 flex flex-col gap-1.5">
-          <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+          <div className="text-[10px] font-mono uppercase tracking-wider text-text-tertiary">
             Edit History
           </div>
           {history.map((h) => (
             <div
               key={h.id}
-              className="flex items-center justify-between text-[11px] font-mono text-zinc-400"
+              className="flex items-center justify-between text-[11px] font-mono text-text-secondary"
             >
               <span>
                 {h.oldStatus} → {h.newStatus}

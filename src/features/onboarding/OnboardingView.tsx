@@ -54,12 +54,12 @@ export default function OnboardingView({
   };
 
   return (
-    <div className="max-w-2xl mx-auto w-full py-6 md:py-12 flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <h1 className="font-sans text-3xl md:text-5xl font-black tracking-tight text-white">
+    <div className="max-w-2xl mx-auto w-full py-4 md:py-8 flex flex-col gap-2">
+      <div className="px-1 pb-1">
+        <h1 className="font-sans text-3xl md:text-5xl font-bold tracking-tight text-text-primary">
           Create Your First Semester
         </h1>
-        <p className="text-sm text-zinc-400 font-sans leading-relaxed">
+        <p className="text-sm text-text-secondary font-sans leading-relaxed mt-1.5">
           Set up your semester to start tracking attendance. Nothing is invented or
           automatically marked absent.
         </p>
@@ -67,26 +67,30 @@ export default function OnboardingView({
 
       <form
         onSubmit={handleSubmit}
-        className="bg-bg-secondary-surface border border-border-default rounded-2xl p-6 flex flex-col gap-5"
+        className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-5"
       >
-        <div className="flex flex-col gap-2">
-          <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+        <div className="flex flex-col gap-1.5">
+          <span className="text-[11px] font-mono uppercase tracking-wider text-text-secondary">
             Semester Preset
           </span>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {presets.map((preset) => (
               <button
                 key={preset.id}
                 type="button"
                 onClick={() => applyPreset(preset.id)}
-                className={`p-3.5 rounded-xl border text-left transition-all cursor-pointer ${
+                className={`p-4 rounded-lg border text-left transition-all cursor-pointer ${
                   selectedPreset === preset.id
-                    ? 'bg-bg-secondary border-white text-white'
-                    : 'bg-bg-primary border-border-default text-zinc-400 hover:border-border-heavy'
+                    ? 'bg-[#111315] border-[#111315] text-white'
+                    : 'bg-bg-secondary border-border-default text-text-primary hover:border-border-heavy'
                 }`}
               >
                 <div className="font-sans font-bold text-sm">{preset.label}</div>
-                <div className="font-mono text-[11px] text-zinc-400 mt-1">
+                <div
+                  className={`font-mono text-[11px] mt-1 ${
+                    selectedPreset === preset.id ? 'text-zinc-300' : 'text-text-secondary'
+                  }`}
+                >
                   {preset.startDate} → {preset.endDate}
                 </div>
               </button>
@@ -97,7 +101,7 @@ export default function OnboardingView({
         <div className="flex flex-col gap-1.5">
           <label
             htmlFor="onboard-sem-name"
-            className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+            className="text-[11px] font-mono uppercase tracking-wider text-text-secondary"
           >
             Semester Name
           </label>
@@ -108,7 +112,7 @@ export default function OnboardingView({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="e.g. Odd Semester 2026-27"
-            className="bg-bg-primary border border-border-default rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-white"
+            className="bg-bg-secondary border border-border-default rounded px-4 py-2.5 text-sm text-text-primary focus:outline-none focus:border-text-primary"
           />
         </div>
 
@@ -116,7 +120,7 @@ export default function OnboardingView({
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="onboard-start"
-              className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+              className="text-[11px] font-mono uppercase tracking-wider text-text-secondary"
             >
               Start Date
             </label>
@@ -126,13 +130,13 @@ export default function OnboardingView({
               required
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="bg-bg-primary border border-border-default rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-white"
+              className="bg-bg-secondary border border-border-default rounded px-4 py-2.5 text-sm font-mono text-text-primary focus:outline-none focus:border-text-primary"
             />
           </div>
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="onboard-end"
-              className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+              className="text-[11px] font-mono uppercase tracking-wider text-text-secondary"
             >
               End Date
             </label>
@@ -142,7 +146,7 @@ export default function OnboardingView({
               required
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="bg-bg-primary border border-border-default rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-white"
+              className="bg-bg-secondary border border-border-default rounded px-4 py-2.5 text-sm font-mono text-text-primary focus:outline-none focus:border-text-primary"
             />
           </div>
         </div>
@@ -151,7 +155,7 @@ export default function OnboardingView({
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="onboard-tz"
-              className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+              className="text-[11px] font-mono uppercase tracking-wider text-text-secondary"
             >
               Semester Timezone (IANA)
             </label>
@@ -161,13 +165,13 @@ export default function OnboardingView({
               required
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
-              className="bg-bg-primary border border-border-default rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-white"
+              className="bg-bg-secondary border border-border-default rounded px-4 py-2.5 text-sm font-mono text-text-primary focus:outline-none focus:border-text-primary"
             />
           </div>
           <div className="flex flex-col gap-1.5">
             <label
               htmlFor="onboard-target"
-              className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+              className="text-[11px] font-mono uppercase tracking-wider text-text-secondary"
             >
               Default Target (%)
             </label>
@@ -180,16 +184,16 @@ export default function OnboardingView({
               required
               value={defaultTargetPct}
               onChange={(e) => setDefaultTargetPct(Number(e.target.value))}
-              className="bg-bg-primary border border-border-default rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-white"
+              className="bg-bg-secondary border border-border-default rounded px-4 py-2.5 text-sm font-mono text-text-primary focus:outline-none focus:border-text-primary"
             />
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+        <div className="flex flex-col sm:flex-row gap-1 pt-2">
           <button
             type="submit"
             disabled={busy}
-            className="flex-1 py-3 px-5 bg-white text-black font-sans font-bold text-xs uppercase tracking-wider rounded-full hover:bg-zinc-200 transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="flex-1 py-3 px-5 bg-[#111315] text-white font-sans font-semibold text-xs uppercase tracking-wider rounded-full hover:opacity-90 transition-opacity flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
           >
             <CalendarRange size={15} />
             Create Semester
@@ -199,7 +203,7 @@ export default function OnboardingView({
             type="button"
             disabled={busy}
             onClick={handleLoadSample}
-            className="py-3 px-5 bg-bg-primary border border-border-default text-zinc-300 hover:text-white hover:border-border-heavy font-mono text-xs rounded-full transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+            className="py-3 px-5 bg-bg-secondary border border-border-default text-text-primary hover:border-border-heavy font-mono text-xs rounded-full transition-colors flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
           >
             <Sparkles size={14} />
             Load Sample Semester
