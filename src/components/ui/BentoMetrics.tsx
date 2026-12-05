@@ -49,7 +49,7 @@ export function SegmentedTickBar({
         {Array.from({ length: ticks }).map((_, idx) => (
           <span
             key={idx}
-            className="w-[1px] h-4 bg-black/10 rounded-full"
+            className="w-[1px] h-4 bg-black/10 dark:bg-white/15 rounded-full"
           />
         ))}
       </div>
@@ -60,14 +60,14 @@ export function SegmentedTickBar({
           className="relative h-6 rounded bg-[#86EFAC]/70 transition-all duration-500 flex items-center"
           style={{ width: `${Math.max(4, clamped)}%` }}
         >
-          <span className="h-full w-3 rounded bg-[#111315] shrink-0" />
+          <span className="h-full w-3 rounded bg-[#111315] dark:bg-[#F3F4F6] shrink-0" />
         </div>
       )}
 
       {/* Target line marker */}
       {targetPct !== undefined && (
         <div
-          className="absolute top-1 bottom-1 w-[2px] bg-[#111315]/50 z-10"
+          className="absolute top-1 bottom-1 w-[2px] bg-[#111315]/50 dark:bg-white/50 z-10"
           style={{ left: `${Math.min(99, Math.max(1, targetPct))}%` }}
           title={`Target ${targetPct}%`}
         />
@@ -94,10 +94,10 @@ export function SemiCircleGauge({
   const offset = circumference - (clamped / 100) * circumference;
 
   const strokeColor =
-    meetsTarget === false ? '#EF4444' : '#111315';
+    meetsTarget === false ? '#EF4444' : 'currentColor';
 
   return (
-    <div className="relative w-36 h-20 flex items-end justify-center shrink-0">
+    <div className="relative w-36 h-20 flex items-end justify-center shrink-0 text-[#111315] dark:text-[#F3F4F6]">
       <svg
         viewBox="0 0 140 78"
         className="w-full h-full overflow-visible"
@@ -106,11 +106,11 @@ export function SemiCircleGauge({
         <path
           d="M 14 70 A 56 56 0 0 1 126 70"
           fill="none"
-          stroke="rgba(17,19,21,0.1)"
+          className="stroke-black/10 dark:stroke-white/15"
           strokeWidth="10"
           strokeLinecap="round"
         />
-        {percentage !== null && (
+        {percentage !== null && clamped > 0 && (
           <path
             d="M 14 70 A 56 56 0 0 1 126 70"
             fill="none"

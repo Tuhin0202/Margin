@@ -325,9 +325,9 @@ export function SelectTrigger({
       }}
       className={cn(
         'inline-flex w-full items-center justify-between gap-2 rounded-lg border border-border-default bg-bg-secondary px-3.5 py-2.5 text-left text-sm font-sans text-text-primary transition-colors',
-        'hover:border-border-heavy focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16A34A] focus-visible:border-[#111315]',
+        'hover:border-border-heavy focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16A34A] focus-visible:border-[#111315] dark:focus-visible:border-[#F3F4F6]',
         'disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
-        open && 'border-[#111315]',
+        open && 'border-[#111315] dark:border-[#F3F4F6]',
         className
       )}
       {...rest}

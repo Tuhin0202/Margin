@@ -123,8 +123,8 @@ export default function SmoothTab({
   onChange,
   className,
   panelClassName,
-  activeColor = 'bg-[#111315]',
-  activeTextColor = 'text-white',
+  activeColor = 'bg-[#111315] dark:bg-[#F3F4F6]',
+  activeTextColor = 'text-white dark:text-[#111315]',
   label = 'Sections',
 }: SmoothTabProps) {
   const count = items.length;
@@ -139,7 +139,6 @@ export default function SmoothTab({
     value === undefined
       ? clamp(uncontrolled, 0, Math.max(count - 1, 0))
       : indexOf(value);
-  const [initial] = useState(selected);
 
   const progress = useMotionValue(selected);
 
@@ -161,9 +160,10 @@ export default function SmoothTab({
 
   const paint = useCallback(
     (p: number) => {
+      const safeCount = Math.max(count, 1);
       const track = trackRef.current;
       if (track) {
-        track.style.transform = `translate3d(${(-p * 100) / count}%, 0, 0)`;
+        track.style.transform = `translate3d(${(-p * 100) / safeCount}%, 0, 0)`;
       }
       panelRefs.current.forEach((panel, i) => {
         if (panel) {
@@ -174,13 +174,15 @@ export default function SmoothTab({
       const overlay = overlayRef.current;
       const r = indicatorRect(rects.current, p);
       if (overlay && r) {
-        const right = size.current.width - r.left - r.width;
-        const bottom = size.current.height - r.top - r.height;
+        const right = Math.max(0, size.current.width - r.left - r.width);
+        const bottom = Math.max(0, size.current.height - r.top - r.height);
         overlay.style.clipPath = `inset(${r.top}px ${right}px ${bottom}px ${r.left}px round ${r.height / 2}px)`;
       }
     },
     [count]
   );
+
+  const tabTitleSignature = items.map((item) => item.title).join('\0');
 
   useLayoutEffect(() => {
     const tablist = tablistRef.current;
@@ -192,8 +194,9 @@ export default function SmoothTab({
       if (!alive) {
         return;
       }
-      const box = tablist.getBoundingClientRect();
-      const ratio = box.width / (tablist.offsetWidth || 1);
+      const refEl = overlayRef.current ?? tablist;
+      const box = refEl.getBoundingClientRect();
+      const ratio = box.width / (refEl.offsetWidth || 1);
       const scale = Math.abs(ratio - 1) < 0.01 ? 1 : ratio;
       size.current = { width: box.width / scale, height: box.height / scale };
       rects.current = tabRefs.current.slice(0, count).map((tab) => {
@@ -222,7 +225,7 @@ export default function SmoothTab({
       alive = false;
       observer?.disconnect();
     };
-  }, [count, paint, progress]);
+  }, [count, tabTitleSignature, paint, progress]);
 
   useEffect(() => {
     const unsubscribe = progress.on('change', paint);
@@ -394,7 +397,7 @@ export default function SmoothTab({
                 aria-controls={panelId(i)}
                 aria-selected={isSelected}
                 className={cn(
-                  'relative flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 font-sans text-xs font-medium cursor-pointer',
+                  'relative flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 font-sans text-xs font-semibold cursor-pointer',
                   'text-text-secondary transition-colors duration-150 ease-out hover:text-text-primary',
                   'outline-none focus-visible:outline-2 focus-visible:outline-[#16A34A] focus-visible:outline-offset-2'
                 )}
@@ -421,7 +424,6 @@ export default function SmoothTab({
               activeColor
             )}
             ref={overlayRef}
-            style={{ clipPath: 'inset(0 100% 0 0)' }}
           >
             {items.map((item) => {
               const Icon = item.icon;
@@ -464,8 +466,7 @@ export default function SmoothTab({
           className="flex will-change-transform"
           ref={trackRef}
           style={{
-            width: `${count * 100}%`,
-            transform: `translate3d(${(-initial * 100) / count}%, 0, 0)`,
+            width: `${Math.max(count, 1) * 100}%`,
           }}
         >
           {items.map((item, i) => (
@@ -480,8 +481,7 @@ export default function SmoothTab({
               }}
               role="tabpanel"
               style={{
-                width: `${100 / count}%`,
-                opacity: i === initial ? 1 : NEIGHBOUR_OPACITY,
+                width: `${100 / Math.max(count, 1)}%`,
               }}
               tabIndex={i === selected ? 0 : -1}
             >

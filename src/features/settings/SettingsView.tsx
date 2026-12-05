@@ -26,6 +26,7 @@ import DetentDial from '../../components/ui/DetentDial';
 import ParticleButton, {
   useParticleAction,
 } from '../../components/ui/ParticleButton';
+import SwitchButton from '../../components/ui/SwitchButton';
 import UndoButton from '../../components/ui/UndoButton';
 
 interface SettingsViewProps {
@@ -296,20 +297,23 @@ export default function SettingsView({
             Settings
           </h1>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setNewName(presets[0].defaultName);
-            setNewStart(presets[0].startDate);
-            setNewEnd(presets[0].endDate);
-            setNewTz(defaultTimezone);
-            setIsCreateOpen(true);
-          }}
-          className="flex items-center justify-center gap-1 px-5 py-2.5 bg-[#111315] text-white rounded-full font-semibold text-xs uppercase tracking-wider hover:opacity-90 transition-opacity cursor-pointer"
-        >
-          <Plus size={15} />
-          New Semester
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-end">
+          <SwitchButton size="default" />
+          <button
+            type="button"
+            onClick={() => {
+              setNewName(presets[0].defaultName);
+              setNewStart(presets[0].startDate);
+              setNewEnd(presets[0].endDate);
+              setNewTz(defaultTimezone);
+              setIsCreateOpen(true);
+            }}
+            className="flex items-center justify-center gap-1 px-5 py-2.5 bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] rounded-full font-semibold text-xs uppercase tracking-wider hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            <Plus size={15} />
+            New Semester
+          </button>
+        </div>
       </div>
 
       {/* Semester List Card */}
@@ -331,7 +335,7 @@ export default function SettingsView({
                 type="button"
                 onClick={() => onSelectSemester(sem.id)}
                 className={`p-4 rounded-lg border text-left transition-all cursor-pointer ${isSelected
-                    ? 'bg-[#111315] text-white border-[#111315]'
+                    ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
                     : 'bg-bg-secondary border-border-default text-text-primary hover:border-border-heavy'
                   }`}
               >
@@ -341,17 +345,17 @@ export default function SettingsView({
                   </span>
                   <span
                     className={`text-[11px] font-mono font-semibold uppercase tracking-wider ${isSelected
-                        ? 'text-zinc-200'
+                        ? 'text-zinc-200 dark:text-zinc-600'
                         : sem.status === 'archived'
                           ? 'text-text-secondary'
-                          : 'text-emerald-700'
+                          : 'text-emerald-700 dark:text-emerald-400'
                       }`}
                   >
                     {sem.status}
                   </span>
                 </div>
                 <div
-                  className={`text-xs font-mono mt-1 ${isSelected ? 'text-zinc-300' : 'text-text-secondary'
+                  className={`text-xs font-mono mt-1 ${isSelected ? 'text-zinc-300 dark:text-zinc-600' : 'text-text-secondary'
                     }`}
                 >
                   {sem.startDate} → {sem.endDate} • {sem.timezone}
@@ -371,7 +375,7 @@ export default function SettingsView({
                 Active Semester Configuration
               </h2>
               {lifecycle?.autoArchiveAt && (
-                <p className="text-xs font-mono text-amber-700 mt-0.5">
+                <p className="text-xs font-mono text-amber-700 dark:text-amber-400 mt-0.5">
                   Reopened semester will auto-archive at{' '}
                   {new Date(lifecycle.autoArchiveAt).toLocaleString()}
                 </p>
@@ -432,7 +436,7 @@ export default function SettingsView({
                 pendingLabel="Moving"
                 successLabel="Trashed"
                 errorLabel="Try again"
-                className="px-3.5 py-2 bg-red-50 border-red-200 hover:bg-red-100 hover:border-red-300 font-mono font-normal text-red-700"
+                className="px-3.5 py-2 bg-red-50 border-red-200 hover:bg-red-100 hover:border-red-300 font-mono font-normal text-red-700 dark:bg-red-950/50 dark:border-red-500/35 dark:hover:bg-red-950/75 dark:hover:border-red-500/50 dark:text-red-300"
               >
                 <Trash2 size={14} />
                 Trash
@@ -518,22 +522,22 @@ export default function SettingsView({
             </div>
 
             {datesChanged && (
-              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex flex-col gap-1">
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex flex-col gap-1 dark:bg-amber-950/40 dark:border-amber-500/30">
                 <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-sans text-amber-900">
+                  <span className="text-xs font-sans text-amber-900 dark:text-amber-200">
                     Date range changed. Untouched out-of-range classes will be pruned;
                     marked, edited, and Extra classes will be preserved.
                   </span>
                   <button
                     type="button"
                     onClick={handlePreviewReconciliation}
-                    className="px-3.5 py-1.5 rounded-full bg-white border border-amber-300 text-amber-900 text-xs font-mono shrink-0 cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-full bg-white border border-amber-300 text-amber-900 dark:bg-amber-950/80 dark:border-amber-500/40 dark:text-amber-200 text-xs font-mono shrink-0 cursor-pointer"
                   >
                     Preview impact
                   </button>
                 </div>
                 {reconcilePreview && (
-                  <div className="text-xs font-mono text-amber-900">
+                  <div className="text-xs font-mono text-amber-900 dark:text-amber-200">
                     Will add <strong>{reconcilePreview.added}</strong>, remove{' '}
                     <strong>{reconcilePreview.removedUntouched}</strong> untouched, and
                     preserve <strong>{reconcilePreview.preservedOutOfRange}</strong>{' '}
@@ -576,7 +580,7 @@ export default function SettingsView({
                       type="checkbox"
                       checked={hasCustomOverall}
                       onChange={(e) => setHasCustomOverall(e.target.checked)}
-                      className="accent-[#111315]"
+                      className="accent-[#111315] dark:accent-[#4ADE80]"
                     />
                     Custom Overall Target
                   </span>

@@ -237,7 +237,7 @@ return (
           <button
             type="button"
             onClick={() => jumpToDate(nextPendingDate)}
-            className="px-4 py-2 rounded-full bg-amber-50 border border-amber-200 text-xs font-mono font-semibold text-amber-800 flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-full bg-amber-50 border border-amber-200 text-xs font-mono font-semibold text-amber-800 dark:bg-amber-950/50 dark:border-amber-500/35 dark:text-amber-300 flex items-center gap-1.5 cursor-pointer"
           >
             <Clock size={12} />
             Next Pending ({nextPendingDate})
@@ -305,9 +305,9 @@ return (
                 aria-pressed={isSelected}
                 aria-label={`${dateKey}: ${dayOccs.length} classes (${attended} attended, ${missed} missed, ${pending} pending)`}
                 className={`min-h-[60px] p-1.5 rounded-lg border flex flex-col items-center justify-between transition-all cursor-pointer ${isSelected
-                  ? 'bg-[#111315] text-white border-[#111315]'
+                  ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
                   : isToday
-                    ? 'bg-[#86EFAC]/30 border-[#16A34A]/40 text-text-primary'
+                    ? 'bg-[#86EFAC]/30 border-[#16A34A]/40 text-text-primary dark:bg-[#4ADE80]/20 dark:border-[#4ADE80]/45'
                     : inSemester
                       ? 'bg-bg-secondary border-border-default text-text-primary hover:border-border-heavy'
                       : 'bg-bg-primary/50 border-border-light text-text-tertiary hover:border-border-default'
@@ -318,8 +318,8 @@ return (
                   {isToday && (
                     <span
                       className={`text-[8px] font-mono uppercase px-1 rounded ${isSelected
-                        ? 'bg-white/20 text-white'
-                        : 'bg-[#111315] text-white'
+                        ? 'bg-white/20 text-white dark:bg-black/15 dark:text-[#111315]'
+                        : 'bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315]'
                         }`}
                     >
                       Today
@@ -332,7 +332,9 @@ return (
                     {attended > 0 && (
                       <span
                         className={
-                          isSelected ? 'text-[#86EFAC] font-bold' : 'text-emerald-700 font-bold'
+                          isSelected
+                            ? 'text-[#86EFAC] dark:text-emerald-700 font-bold'
+                            : 'text-emerald-700 dark:text-emerald-400 font-bold'
                         }
                       >
                         {attended}A
@@ -341,7 +343,9 @@ return (
                     {missed > 0 && (
                       <span
                         className={
-                          isSelected ? 'text-red-300 font-bold' : 'text-red-600 font-bold'
+                          isSelected
+                            ? 'text-red-300 dark:text-red-700 font-bold'
+                            : 'text-red-600 dark:text-red-400 font-bold'
                         }
                       >
                         {missed}M
@@ -350,14 +354,16 @@ return (
                     {pending > 0 && (
                       <span
                         className={
-                          isSelected ? 'text-amber-300 font-bold' : 'text-amber-700 font-bold'
+                          isSelected
+                            ? 'text-amber-300 dark:text-amber-700 font-bold'
+                            : 'text-amber-700 dark:text-amber-400 font-bold'
                         }
                       >
                         {pending}P
                       </span>
                     )}
                     {attended === 0 && missed === 0 && pending === 0 && (
-                      <span className={isSelected ? 'text-zinc-300' : 'text-text-tertiary'}>
+                      <span className={isSelected ? 'text-zinc-300 dark:text-zinc-600' : 'text-text-tertiary'}>
                         {dayOccs.length}O
                       </span>
                     )}
@@ -379,7 +385,7 @@ return (
             <h2 className="font-sans text-xl font-bold text-text-primary mt-0.5">
               {selectedDate}
               {selectedDate === todayLocal && (
-                <span className="ml-2 text-xs font-mono text-emerald-700">
+                <span className="ml-2 text-xs font-mono text-emerald-700 dark:text-emerald-400">
                   (Today)
                 </span>
               )}
@@ -396,7 +402,7 @@ return (
                 setShowExtraDetails(false);
                 setIsExtraOpen(true);
               }}
-              className="px-3.5 py-2 rounded-full bg-[#111315] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
+              className="px-3.5 py-2 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
             >
               <Sparkles size={12} />
               Add Extra

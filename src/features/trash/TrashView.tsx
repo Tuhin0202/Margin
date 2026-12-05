@@ -144,7 +144,7 @@ export default function TrashView({
                           setConfirmedChecked(false);
                           setConfirmTarget({ kind: 'semester', item: sem });
                         }}
-                        className="px-4 py-2 rounded-full bg-red-50 border border-red-200 hover:bg-red-100 text-xs font-mono text-red-700 flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 rounded-full bg-red-50 border border-red-200 hover:bg-red-100 text-xs font-mono text-red-700 dark:bg-red-950/50 dark:border-red-500/35 dark:hover:bg-red-950/75 dark:text-red-300 flex items-center gap-1.5 cursor-pointer"
                       >
                         <Trash2 size={13} />
                         Delete Forever
@@ -201,7 +201,7 @@ export default function TrashView({
                           setConfirmedChecked(false);
                           setConfirmTarget({ kind: 'subject', item: sub });
                         }}
-                        className="px-4 py-2 rounded-full bg-red-50 border border-red-200 hover:bg-red-100 text-xs font-mono text-red-700 flex items-center gap-1.5 cursor-pointer"
+                        className="px-4 py-2 rounded-full bg-red-50 border border-red-200 hover:bg-red-100 text-xs font-mono text-red-700 dark:bg-red-950/50 dark:border-red-500/35 dark:hover:bg-red-950/75 dark:text-red-300 flex items-center gap-1.5 cursor-pointer"
                       >
                         <Trash2 size={13} />
                         Delete Forever
@@ -223,8 +223,8 @@ export default function TrashView({
       >
         {confirmTarget && (
           <form onSubmit={handlePermanentDelete} className="flex flex-col gap-4">
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3.5 flex items-start gap-2.5 text-xs text-red-800">
-              <AlertTriangle size={16} className="shrink-0 mt-0.5 text-red-600" />
+            <div className="bg-red-50 border border-red-200 rounded-lg p-3.5 flex items-start gap-2.5 text-xs text-red-800 dark:bg-red-950/50 dark:border-red-500/35 dark:text-red-200">
+              <AlertTriangle size={16} className="shrink-0 mt-0.5 text-red-600 dark:text-red-400" />
               <span>
                 Permanently deleting{' '}
                 <strong>{confirmTarget.item.name}</strong> removes all associated

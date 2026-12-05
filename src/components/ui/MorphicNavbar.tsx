@@ -151,7 +151,7 @@ const KEY_MOVES: Record<string, (i: number, n: number) => number> = {
 };
 
 // White button surface with bold black active outline & mint bottom bar
-const SURFACE = 'bg-white';
+const SURFACE = 'bg-bg-secondary-surface';
 const FOCUS_RING =
   'outline-none focus-visible:ring-2 focus-visible:ring-[#16A34A] focus-visible:ring-offset-1';
 
@@ -237,7 +237,7 @@ function Segment({
           SURFACE,
           FOCUS_RING,
           highlighted
-            ? 'border-[#111315] shadow-[inset_0_0_0_1px_#111315] text-[#111315] font-semibold'
+            ? 'border-[#111315] shadow-[inset_0_0_0_1px_#111315] text-[#111315] dark:border-[#F3F4F6] dark:shadow-[inset_0_0_0_1px_#F3F4F6] dark:text-[#F3F4F6] font-semibold'
             : 'border-border-default text-text-secondary font-normal hover:text-text-primary'
         )}
         draggable={false}
@@ -631,7 +631,7 @@ export function MorphicNavbar<T extends string = string>({
             aria-hidden={!folded}
             aria-label="Show all links"
             className={cn(
-              'absolute top-0 left-0 flex size-9 items-center justify-center rounded-xl border border-border-default text-text-secondary transition-colors duration-150 hover:text-text-primary hover:border-[#111315]',
+              'absolute top-0 left-0 flex size-9 items-center justify-center rounded-xl border border-border-default text-text-secondary transition-colors duration-150 hover:text-text-primary hover:border-[#111315] dark:hover:border-[#F3F4F6]',
               SURFACE,
               FOCUS_RING,
               folded ? 'z-30' : 'pointer-events-none z-0'

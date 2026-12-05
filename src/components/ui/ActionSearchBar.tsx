@@ -423,7 +423,7 @@ function Highlighted({ text, matches }: { text: string; matches: number[] }) {
     <>
       {parts.map((p) =>
         p.on ? (
-          <b className="font-semibold text-[#111315]" key={p.start}>
+          <b className="font-semibold text-[#111315] dark:text-white" key={p.start}>
             {p.text}
           </b>
         ) : (
@@ -1079,7 +1079,7 @@ export function ActionSearchBar({
                                 : row.item.label
                             }
                             aria-selected={index === highlighted}
-                            className="group/row flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-xs text-text-secondary transition-colors aria-disabled:opacity-50 aria-selected:bg-bg-secondary aria-selected:text-[#111315]"
+                            className="group/row flex h-9 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-xs text-text-secondary transition-colors aria-disabled:opacity-50 aria-selected:bg-bg-secondary aria-selected:text-[#111315] dark:aria-selected:text-white"
                             id={optionId(index)}
                             key={row.key}
                             onClick={() => choose(row, "pointer")}

@@ -310,7 +310,7 @@ export default function UndoButton({
         <title>Time left to undo</title>
         <motion.path
           animate={{ opacity: phase === 'pending' ? 1 : 0 }}
-          className="stroke-[#111315]"
+          className="stroke-[#111315] dark:stroke-[#F3F4F6]"
           fill="none"
           initial={false}
           ref={pathRef}

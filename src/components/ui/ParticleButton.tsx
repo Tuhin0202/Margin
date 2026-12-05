@@ -131,7 +131,7 @@ const SHAKE = { x: [0, -5, 5, -3, 3, 0] };
 const ZERO_ALPHA = /(,|\/)\s*0\)$/;
 
 const VARIANT_CLASSES: Record<ParticleButtonVariant, string> = {
-  primary: 'bg-[#111315] text-white hover:opacity-90',
+  primary: 'bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] hover:opacity-90',
   secondary:
     'bg-bg-secondary border border-border-default hover:border-border-heavy text-text-primary',
   danger: 'bg-red-600 text-white hover:bg-red-700',

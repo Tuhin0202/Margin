@@ -405,7 +405,7 @@ export default function DetentDial({
               className={cn(
                 'transition-[stroke] duration-150',
                 current && 'stroke-[#16A34A]',
-                !current && (lit ? 'stroke-[#111315]' : 'stroke-black/15')
+                !current && (lit ? 'stroke-[#111315] dark:stroke-[#F3F4F6]' : 'stroke-black/15 dark:stroke-white/15')
               )}
               key={i}
               ref={(node) => {
@@ -475,7 +475,7 @@ export default function DetentDial({
           className="absolute inset-0"
           style={{ rotate: rotation }}
         >
-          <span className="absolute top-2.5 left-1/2 h-3 w-[3px] -translate-x-1/2 rounded-full bg-[#111315]" />
+          <span className="absolute top-2.5 left-1/2 h-3 w-[3px] -translate-x-1/2 rounded-full bg-[#111315] dark:bg-[#F3F4F6]" />
         </motion.div>
 
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">

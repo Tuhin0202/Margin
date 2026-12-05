@@ -236,7 +236,7 @@ export default function TimetableView({
             type="button"
             disabled={subjects.length === 0}
             onClick={handleOpenAddSlot}
-            className="flex items-center gap-1 px-5 py-2.5 rounded-full bg-[#111315] text-white font-semibold text-xs uppercase tracking-wider hover:opacity-90 disabled:opacity-40 cursor-pointer"
+            className="flex items-center gap-1 px-5 py-2.5 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] font-semibold text-xs uppercase tracking-wider hover:opacity-90 disabled:opacity-40 cursor-pointer"
           >
             <Plus size={15} />
             Add Slot
@@ -327,7 +327,7 @@ export default function TimetableView({
                               onClick={() => setSafeDeleteTarget(slot)}
                               aria-label={`Safe delete ${sub?.name ?? 'slot'}`}
                               title="Safe Delete"
-                              className="p-2 rounded-full text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer"
+                              className="p-2 rounded-full text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50 dark:hover:text-red-300 transition-colors cursor-pointer"
                             >
                               <Trash2 size={15} />
                             </button>
@@ -343,8 +343,8 @@ export default function TimetableView({
           value={String(selectedWeekday)}
           onChange={(id) => setSelectedWeekday(Number(id) as IsoWeekday)}
           label="Weekdays"
-          activeColor="bg-[#111315]"
-          activeTextColor="text-white"
+          activeColor="bg-[#111315] dark:bg-[#F3F4F6]"
+          activeTextColor="text-white dark:text-[#111315]"
         />
       </section>
 
@@ -419,7 +419,7 @@ export default function TimetableView({
                   onClick={() => setSlotStartFrom('today')}
                   className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
                     slotStartFrom === 'today'
-                      ? 'bg-[#111315] text-white border-[#111315]'
+                      ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
                       : 'bg-bg-secondary text-text-primary border-border-default hover:border-border-heavy'
                   }`}
                 >
@@ -428,7 +428,7 @@ export default function TimetableView({
                   </div>
                   <div
                     className={`text-[11px] mt-0.5 ${
-                      slotStartFrom === 'today' ? 'text-zinc-300' : 'text-text-secondary'
+                      slotStartFrom === 'today' ? 'text-zinc-300 dark:text-zinc-600' : 'text-text-secondary'
                     }`}
                   >
                     Today through semester end
@@ -441,7 +441,7 @@ export default function TimetableView({
                   onClick={() => setSlotStartFrom('semester_start')}
                   className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
                     slotStartFrom === 'semester_start'
-                      ? 'bg-[#111315] text-white border-[#111315]'
+                      ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
                       : 'bg-bg-secondary text-text-primary border-border-default hover:border-border-heavy'
                   }`}
                 >
@@ -451,7 +451,7 @@ export default function TimetableView({
                   <div
                     className={`text-[11px] mt-0.5 ${
                       slotStartFrom === 'semester_start'
-                        ? 'text-zinc-300'
+                        ? 'text-zinc-300 dark:text-zinc-600'
                         : 'text-text-secondary'
                     }`}
                   >
@@ -531,8 +531,8 @@ subtitle = "Preserves attendance history and subject counts."
   >
   { safeDeleteTarget && (
     <div className="flex flex-col gap-4">
-      <div className="bg-amber-50 border border-amber-200 rounded p-3.5 flex items-start gap-2.5 text-xs text-amber-900 leading-relaxed">
-        <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600" />
+      <div className="bg-amber-50 border border-amber-200 rounded p-3.5 flex items-start gap-2.5 text-xs text-amber-900 dark:bg-amber-950/50 dark:border-amber-500/35 dark:text-amber-200 leading-relaxed">
+        <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
         <div>
           <strong>Safe Delete</strong> removes{' '}
           <strong>

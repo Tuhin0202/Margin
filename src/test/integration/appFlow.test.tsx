@@ -126,11 +126,24 @@ describe('Margin v1 App flow', () => {
       await screen.findByRole('heading', { name: 'Notifications' })
     ).toBeInTheDocument();
 
-    // Open Settings page and verify DetentDial target selector works via keyboard
+    // Open Settings page and verify SwitchButton toggles system-wide dark/light theme and DetentDial works
     fireEvent.click(document.getElementById('nav-settings')!);
     expect(
       await screen.findByRole('heading', { name: 'Settings' })
     ).toBeInTheDocument();
+
+    const themeSwitch = screen.getByRole('button', { name: /Dark theme/i });
+    expect(themeSwitch).toHaveAttribute('aria-pressed', 'false');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    fireEvent.click(themeSwitch);
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(themeSwitch).toHaveAttribute('aria-pressed', 'true');
+    expect(localStorage.getItem('margin-theme')).toBe('dark');
+    fireEvent.click(themeSwitch);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(themeSwitch).toHaveAttribute('aria-pressed', 'false');
+    expect(localStorage.getItem('margin-theme')).toBe('light');
+
     const defaultDial = screen.getByRole('slider', { name: 'Default' });
     expect(defaultDial).toHaveAttribute('aria-valuenow', '75');
     fireEvent.keyDown(defaultDial, { key: 'ArrowUp' });

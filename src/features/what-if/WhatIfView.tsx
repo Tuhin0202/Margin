@@ -144,7 +144,7 @@ export default function WhatIfView({
             type="button"
             onClick={() => setScope('overall')}
             className={`px-4 py-2 rounded-full border text-xs font-mono cursor-pointer ${scope === 'overall'
-                ? 'bg-[#111315] text-white border-[#111315] font-bold'
+                ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6] font-bold'
                 : 'bg-bg-secondary text-text-secondary border-border-default hover:text-text-primary'
               }`}
           >
@@ -156,7 +156,7 @@ export default function WhatIfView({
               type="button"
               onClick={() => setScope(sub.id)}
               className={`px-4 py-2 rounded-full border text-xs font-mono cursor-pointer ${scope === sub.id
-                  ? 'bg-[#111315] text-white border-[#111315] font-bold'
+                  ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6] font-bold'
                   : 'bg-bg-secondary text-text-secondary border-border-default hover:text-text-primary'
                 }`}
             >
@@ -321,14 +321,14 @@ export default function WhatIfView({
               <button
                 type="button"
                 onClick={() => setSequence((s) => [...s, 'Attended'])}
-                className="px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-mono font-semibold cursor-pointer"
+                className="px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-500/35 dark:text-emerald-300 text-xs font-mono font-semibold cursor-pointer"
               >
                 + Attended
               </button>
               <button
                 type="button"
                 onClick={() => setSequence((s) => [...s, 'Missed'])}
-                className="px-3.5 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-mono font-semibold cursor-pointer"
+                className="px-3.5 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 dark:bg-red-950/50 dark:border-red-500/35 dark:text-red-300 text-xs font-mono font-semibold cursor-pointer"
               >
                 + Missed
               </button>
@@ -351,9 +351,9 @@ export default function WhatIfView({
                       setSequence((s) => s.filter((_, i) => i !== idx))
                     }
                     className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono border cursor-pointer ${item === 'Attended'
-                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-500/35'
                         : item === 'Missed'
-                          ? 'bg-red-50 text-red-700 border-red-200'
+                          ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-500/35'
                           : 'bg-bg-secondary text-text-secondary border-border-default'
                       }`}
                   >
@@ -397,8 +397,8 @@ export default function WhatIfView({
               </span>
             ) : projection.meetsTarget ? (
               <>
-                <CheckCircle size={16} className="text-emerald-600 shrink-0 mt-0.5" />
-                <span className="text-emerald-800">
+                <CheckCircle size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <span className="text-emerald-800 dark:text-emerald-300">
                   Meets {effectiveTarget.toFixed(2)}% target.{' '}
                   {projectedAllowed.state === 'ok' &&
                     `Remaining buffer: ${projectedAllowed.allowed} absence(s).`}
@@ -406,8 +406,8 @@ export default function WhatIfView({
               </>
             ) : (
               <>
-                <AlertTriangle size={16} className="text-red-600 shrink-0 mt-0.5" />
-                <span className="text-red-700">
+                <AlertTriangle size={16} className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                <span className="text-red-700 dark:text-red-300">
                   Below {effectiveTarget.toFixed(2)}% target.{' '}
                   {projectedNeeded.possible
                     ? `Need ${projectedNeeded.needed} more consecutive attended class(es) afterwards.`

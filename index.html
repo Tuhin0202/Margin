@@ -10,6 +10,16 @@
     />
     <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
     <title>Margin — College Attendance Tracker</title>
+    <script>
+      try {
+        if (localStorage.getItem('margin-theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.colorScheme = 'dark';
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', '#0b0d10');
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

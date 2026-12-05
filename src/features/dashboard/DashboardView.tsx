@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Archive,
@@ -16,6 +16,7 @@ import {
 } from '../../domain/types';
 import {
   calculateAttendanceSummary,
+  calculateClassesNeeded,
   calculateSemesterOverall,
   formatAttendancePercentage,
   resolveOverallTarget,
@@ -88,6 +89,18 @@ export default function DashboardView({
   const [extraSubjectId, setExtraSubjectId] = useState(subjects[0]?.id ?? '');
   const [extraStatus, setExtraStatus] = useState<AttendanceStatus>('Pending');
   const extraAction = useParticleAction();
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setIsExtraOpen(false);
+  }, [semester.id]);
+
+  useEffect(
+    () => () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    },
+    []
+  );
 
   const subjectMap = useMemo(
     () => new Map(subjects.map((s) => [s.id, s])),
@@ -154,7 +167,8 @@ export default function DashboardView({
         return false;
       }
       onNotice(`Added Extra class for today (${todayLocal}).`);
-      setTimeout(() => setIsExtraOpen(false), 360);
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = setTimeout(() => setIsExtraOpen(false), 360);
       return true;
     });
   };
@@ -228,7 +242,7 @@ export default function DashboardView({
           <button
             type="button"
             onClick={() => onNavigate('settings')}
-            className="px-4 py-2 rounded-full bg-[#111315] text-white font-semibold shrink-0 cursor-pointer"
+            className="px-4 py-2 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] font-semibold shrink-0 cursor-pointer"
           >
             Settings
           </button>
@@ -236,30 +250,44 @@ export default function DashboardView({
       )}
 
       {/* Low Attendance Alert */}
-      {overall.meetsTarget === false && (
-        <div className="bg-bg-secondary-surface border border-red-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-red-700">
-          <div className="flex items-start gap-2.5">
-            <AlertTriangle size={16} className="shrink-0 mt-0.5 text-red-600" />
-            <div>
-              <strong className="uppercase tracking-wider block text-[11px] mb-0.5">
-                Below Overall Target ({overallTarget.toFixed(2)}%)
-              </strong>
-              Overall attendance is{' '}
-              <span className="font-mono font-bold text-text-primary">
-                {formatAttendancePercentage(overall.percentage)}
-              </span>{' '}
-              ({overall.attended}/{overall.total} counted classes).
+      {overall.meetsTarget === false && (() => {
+        const recovery = calculateClassesNeeded(
+          overall.attended,
+          overall.missed,
+          overallTarget
+        );
+        const targetText =
+          overallTarget % 1 === 0
+            ? overallTarget.toFixed(0)
+            : overallTarget.toFixed(2);
+        return (
+          <div className="bg-red-50/70 dark:bg-red-950/30 border border-red-200/80 dark:border-red-500/25 rounded-xl px-4 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-start sm:items-center gap-2 min-w-0 text-red-700 dark:text-red-300">
+              <AlertTriangle
+                size={14}
+                className="shrink-0 mt-0.5 sm:mt-0 text-red-600 dark:text-red-400"
+              />
+              <span>
+                <strong className="font-semibold text-red-900 dark:text-red-200">
+                  Below {targetText}% target
+                </strong>
+                {' — '}
+                {recovery.possible && recovery.needed !== null
+                  ? `attend ${recovery.needed} more class${recovery.needed === 1 ? '' : 'es'} in a row to recover.`
+                  : '100% target cannot be recovered with past misses.'}
+              </span>
             </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('what-if')}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 hover:text-red-900 dark:text-red-300 dark:hover:text-red-100 hover:underline underline-offset-4 shrink-0 cursor-pointer"
+            >
+              Plan recovery
+              <ArrowRight size={12} />
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('what-if')}
-            className="px-4 py-2 rounded-full bg-red-600 text-white font-semibold shrink-0 cursor-pointer"
-          >
-            Plan Recovery
-          </button>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Bento Row 1: Large Overall Attendance + Pending Work Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
@@ -367,7 +395,7 @@ export default function DashboardView({
             <button
               type="button"
               onClick={() => onNavigate('calendar')}
-              className="flex-1 py-2.5 px-4 rounded-full bg-[#111315] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 cursor-pointer"
+              className="flex-1 py-2.5 px-4 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:opacity-90 cursor-pointer"
             >
               Review in Calendar
               <ArrowRight size={13} />
@@ -404,7 +432,7 @@ export default function DashboardView({
                 setShowExtraDetails(false);
                 setIsExtraOpen(true);
               }}
-              className="px-4 py-2 rounded-full bg-[#111315] text-white text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+              className="px-4 py-2 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
             >
               <Sparkles size={13} />
               Add Extra Class (Today)
@@ -475,8 +503,8 @@ export default function DashboardView({
                       className={`text-xs font-mono font-bold tabular-nums ${subSummary.meetsTarget === null
                         ? 'text-text-secondary'
                         : subSummary.meetsTarget
-                          ? 'text-emerald-700'
-                          : 'text-red-600'
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-red-600 dark:text-red-400'
                         }`}
                     >
                       {formatAttendancePercentage(subSummary.percentage)}

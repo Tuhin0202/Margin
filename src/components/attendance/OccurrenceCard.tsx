@@ -41,13 +41,15 @@ export function OccurrenceCard({
         status: 'Attended',
         label: 'Attended',
         icon: Check,
-        activeClass: 'bg-[#111315] text-white border-[#111315]',
+        activeClass:
+          'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]',
       },
       {
         status: 'Missed',
         label: 'Missed',
         icon: X,
-        activeClass: 'bg-red-50 text-red-700 border-red-300',
+        activeClass:
+          'bg-red-50 text-red-700 border-red-300 dark:bg-red-950/50 dark:text-red-300 dark:border-red-500/40',
       },
       {
         status: 'Off',
@@ -105,7 +107,7 @@ export function OccurrenceCard({
                   onClick={() => onDeleteExtra(occurrence.id)}
                   aria-label={`Delete extra ${subject?.name ?? 'class'}`}
                   title="Delete extra class"
-                  className="p-1.5 rounded-full text-red-600 hover:bg-red-50 hover:text-red-700 transition-colors cursor-pointer"
+                  className="p-1.5 rounded-full text-red-600 hover:bg-red-50 hover:text-red-700 dark:text-red-400 dark:hover:bg-red-950/50 dark:hover:text-red-300 transition-colors cursor-pointer"
                 >
                   <Trash2 size={14} />
                 </button>

@@ -125,7 +125,7 @@ export default function SubjectsView({
             resetAddForm();
             setIsAddOpen(true);
           }}
-          className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#111315] text-white rounded-full font-semibold text-xs uppercase tracking-wider hover:opacity-90 transition-opacity cursor-pointer"
+          className="flex items-center justify-center gap-2 px-5 py-2.5 bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] rounded-full font-semibold text-xs uppercase tracking-wider hover:opacity-90 transition-opacity cursor-pointer"
         >
           <Plus size={15} />
           Add Subject
@@ -213,7 +213,7 @@ export default function SubjectsView({
             </div>
 
             {duplicateExists && (
-              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-start gap-2 text-xs text-amber-800">
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-start gap-2 text-xs text-amber-800 dark:bg-amber-950/50 dark:border-amber-500/35 dark:text-amber-200">
                 <AlertCircle size={15} className="shrink-0 mt-0.5" />
                 <span>
                   An active subject named &ldquo;{name.trim()}&rdquo; already exists in

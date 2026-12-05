@@ -160,9 +160,9 @@ export default function NotificationsView({
                     : Bell;
             const iconClass =
               item.tone === 'danger'
-                ? 'bg-red-50 text-red-600 border-red-200'
+                ? 'bg-red-50 text-red-600 border-red-200 dark:bg-red-950/50 dark:text-red-400 dark:border-red-500/35'
                 : item.tone === 'warning'
-                  ? 'bg-amber-50 text-amber-700 border-amber-200'
+                  ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-500/35'
                   : 'bg-bg-secondary text-text-primary border-border-default';
 
             return (
@@ -188,7 +188,7 @@ export default function NotificationsView({
                 <button
                   type="button"
                   onClick={() => onNavigate(item.targetTab)}
-                  className="px-4 py-2 rounded-full bg-[#111315] text-white text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center hover:opacity-90 cursor-pointer"
+                  className="px-4 py-2 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center hover:opacity-90 cursor-pointer"
                 >
                   {item.ctaLabel}
                   <ArrowRight size={13} />

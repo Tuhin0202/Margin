@@ -356,7 +356,7 @@ export function SmoothDrawer({
               className="flex h-7 shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing"
               aria-hidden="true"
             >
-              <span className="h-1 w-9 rounded-full bg-black/15" />
+              <span className="h-1 w-9 rounded-full bg-black/15 dark:bg-white/20" />
             </div>
 
             {wrapInForm ? (

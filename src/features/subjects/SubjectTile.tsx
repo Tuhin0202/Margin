@@ -150,7 +150,7 @@ function HoldToTrashButton({
         start();
       }}
       onPointerUp={cancel}
-      className="relative flex w-full touch-none select-none items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-mono text-red-700 outline-none transition-colors hover:bg-red-50 focus-visible:bg-red-50 cursor-pointer"
+      className="relative flex w-full touch-none select-none items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-mono text-red-700 outline-none transition-colors hover:bg-red-50 focus-visible:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50 dark:focus-visible:bg-red-950/50 cursor-pointer"
     >
       {content}
       <span
@@ -449,8 +449,8 @@ export function SubjectTile({
     summary.meetsTarget === null
       ? 'text-text-secondary'
       : summary.meetsTarget
-        ? 'text-emerald-700'
-        : 'text-red-700';
+        ? 'text-emerald-700 dark:text-emerald-400'
+        : 'text-red-700 dark:text-red-400';
 
   return (
     <div
@@ -531,7 +531,7 @@ export function SubjectTile({
             className="absolute inset-0 [filter:drop-shadow(0_16px_32px_rgb(17_19_21/0.12))_drop-shadow(0_2px_6px_rgb(17_19_21/0.05))]"
           >
             <motion.div
-              className="absolute inset-0 bg-black/15"
+              className="absolute inset-0 bg-black/15 dark:bg-white/15"
               style={{ clipPath: outerClip }}
             />
             <motion.div

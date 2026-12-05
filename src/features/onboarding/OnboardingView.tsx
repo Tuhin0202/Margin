@@ -98,14 +98,14 @@ export default function OnboardingView({
                 onClick={() => applyPreset(preset.id)}
                 className={`p-4 rounded-lg border text-left transition-all cursor-pointer ${
                   selectedPreset === preset.id
-                    ? 'bg-[#111315] border-[#111315] text-white'
+                    ? 'bg-[#111315] border-[#111315] text-white dark:bg-[#F3F4F6] dark:border-[#F3F4F6] dark:text-[#111315]'
                     : 'bg-bg-secondary border-border-default text-text-primary hover:border-border-heavy'
                 }`}
               >
                 <div className="font-sans font-bold text-sm">{preset.label}</div>
                 <div
                   className={`font-mono text-[11px] mt-1 ${
-                    selectedPreset === preset.id ? 'text-zinc-300' : 'text-text-secondary'
+                    selectedPreset === preset.id ? 'text-zinc-300 dark:text-zinc-600' : 'text-text-secondary'
                   }`}
                 >
                   {preset.startDate} → {preset.endDate}

@@ -185,17 +185,17 @@ export default function App() {
         {errorBanner && (
           <div
             role="alert"
-            className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start justify-between gap-2 text-xs text-red-800"
+            className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start justify-between gap-2 text-xs text-red-800 dark:bg-red-950/50 dark:border-red-500/35 dark:text-red-200"
           >
             <div className="flex items-start gap-2.5">
-              <AlertTriangle size={16} className="text-red-600 shrink-0 mt-0.5" />
+              <AlertTriangle size={16} className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
               <span>{errorBanner}</span>
             </div>
             <button
               type="button"
               aria-label="Dismiss error"
               onClick={() => setErrorBanner(null)}
-              className="text-red-600 hover:text-red-900 cursor-pointer"
+              className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-200 cursor-pointer"
             >
               <X size={15} />
             </button>
@@ -205,17 +205,17 @@ export default function App() {
         {noticeBanner && (
           <div
             role="status"
-            className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-start justify-between gap-2 text-xs text-emerald-900"
+            className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-start justify-between gap-2 text-xs text-emerald-900 dark:bg-emerald-950/50 dark:border-emerald-500/35 dark:text-emerald-200"
           >
             <div className="flex items-center gap-2">
-              <CheckCircle size={15} className="text-emerald-600 shrink-0" />
+              <CheckCircle size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>{noticeBanner}</span>
             </div>
             <button
               type="button"
               aria-label="Dismiss notice"
               onClick={() => setNoticeBanner(null)}
-              className="text-emerald-700 hover:text-emerald-950 cursor-pointer"
+              className="text-emerald-700 hover:text-emerald-950 dark:text-emerald-400 dark:hover:text-emerald-200 cursor-pointer"
             >
               <X size={15} />
             </button>
@@ -223,9 +223,9 @@ export default function App() {
         )}
 
         {reminderBanner && activeSemester && (
-          <div className="bg-bg-secondary-surface border border-amber-300 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-            <div className="flex items-start gap-2.5 text-amber-900">
-              <Bell size={15} className="text-amber-600 shrink-0 mt-0.5" />
+          <div className="bg-bg-secondary-surface border border-amber-300 dark:border-amber-500/40 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="flex items-start gap-2.5 text-amber-900 dark:text-amber-200">
+              <Bell size={15} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <span>
                 Catch-up reminder ({reminderBanner.localDate}): You have{' '}
                 <strong>{reminderBanner.pendingCount}</strong> unresolved Pending
@@ -239,7 +239,7 @@ export default function App() {
                   setReminderBanner(null);
                   setActiveTab('calendar');
                 }}
-                className="px-3.5 py-1.5 rounded-full bg-[#111315] text-white font-semibold text-[11px] uppercase tracking-wider cursor-pointer"
+                className="px-3.5 py-1.5 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] font-semibold text-[11px] uppercase tracking-wider cursor-pointer"
               >
                 Review Pending
               </button>

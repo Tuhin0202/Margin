@@ -323,7 +323,7 @@ export default function Sidebar({
               onClick={() => setActiveTab('notifications')}
               className={`relative p-2 rounded-full transition-colors cursor-pointer ${
                 activeTab === 'notifications'
-                  ? 'text-[#111315] bg-bg-secondary'
+                  ? 'text-[#111315] bg-bg-secondary dark:text-white'
                   : 'text-text-secondary hover:text-text-primary'
               }`}
             >
@@ -342,13 +342,13 @@ export default function Sidebar({
               onClick={() => setActiveTab('trash')}
               className={`relative p-2 rounded-full transition-colors cursor-pointer ${
                 activeTab === 'trash'
-                  ? 'text-[#111315] bg-bg-secondary'
+                  ? 'text-[#111315] bg-bg-secondary dark:text-white'
                   : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               <Trash2 size={17} />
               {trashCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#111315] text-white text-[9px] font-mono flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] text-[9px] font-mono flex items-center justify-center">
                   {trashCount}
                 </span>
               )}
@@ -363,7 +363,7 @@ export default function Sidebar({
               onClick={() => setActiveTab('settings')}
               className={`p-2 rounded-full transition-colors cursor-pointer ${
                 activeTab === 'settings'
-                  ? 'text-[#111315] bg-bg-secondary'
+                  ? 'text-[#111315] bg-bg-secondary dark:text-white'
                   : 'text-text-secondary hover:text-text-primary'
               }`}
             >
@@ -379,8 +379,8 @@ export default function Sidebar({
               onClick={() => setActiveTab('profile')}
               className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'profile'
-                  ? 'bg-[#111315] text-white ring-2 ring-[#86EFAC]'
-                  : 'bg-[#86EFAC]/70 text-[#111315] hover:bg-[#86EFAC]'
+                  ? 'bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] ring-2 ring-[#86EFAC]'
+                  : 'bg-[#86EFAC]/70 text-[#111315] hover:bg-[#86EFAC] dark:bg-[#4ADE80]/80 dark:hover:bg-[#4ADE80]'
               }`}
             >
               {studentInitial}
@@ -434,7 +434,7 @@ export default function Sidebar({
             onClick={() => setActiveTab('notifications')}
             className={`relative p-2 rounded-full transition-colors cursor-pointer ${
               activeTab === 'notifications'
-                ? 'bg-[#111315] text-white'
+                ? 'bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315]'
                 : 'text-text-secondary hover:text-text-primary'
             }`}
           >
@@ -449,7 +449,7 @@ export default function Sidebar({
             onClick={() => setActiveTab('trash')}
             className={`relative p-2 rounded-full transition-colors cursor-pointer ${
               activeTab === 'trash'
-                ? 'bg-[#111315] text-white'
+                ? 'bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315]'
                 : 'text-text-secondary hover:text-text-primary'
             }`}
           >
@@ -464,7 +464,7 @@ export default function Sidebar({
             onClick={() => setActiveTab('settings')}
             className={`p-2 rounded-full transition-colors cursor-pointer ${
               activeTab === 'settings'
-                ? 'bg-[#111315] text-white'
+                ? 'bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315]'
                 : 'text-text-secondary hover:text-text-primary'
             }`}
           >
@@ -476,7 +476,7 @@ export default function Sidebar({
             onClick={() => setActiveTab('profile')}
             className={`p-2 rounded-full transition-colors cursor-pointer ${
               activeTab === 'profile'
-                ? 'bg-[#111315] text-white'
+                ? 'bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315]'
                 : 'text-text-secondary hover:text-text-primary'
             }`}
           >
