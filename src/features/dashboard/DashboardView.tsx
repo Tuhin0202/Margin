@@ -4,7 +4,6 @@ import {
   Archive,
   ArrowRight,
   ArrowUpRight,
-  Calendar,
   Clock,
   Sparkles,
   TrendingUp,
@@ -27,8 +26,18 @@ import {
   addExtraOccurrenceToday,
   setOccurrenceStatus,
 } from '../../data/local/repositories/occurrenceRepo';
+import { AddExtraClassDrawer } from '../../components/attendance/AddExtraClassDrawer';
 import { OccurrenceCard } from '../../components/attendance/OccurrenceCard';
-import { Modal } from '../../components/ui/Modal';
+import { useParticleAction } from '../../components/ui/ParticleButton';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '../../components/ui/select';
 import {
   SegmentedTickBar,
   SemiCircleGauge,
@@ -47,6 +56,22 @@ interface DashboardViewProps {
   onNotice: (msg: string) => void;
 }
 
+const TERM_DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+
+function formatTermDate(isoDate: string): string {
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) {
+    return isoDate;
+  }
+  const [y, m, d] = parts;
+  return TERM_DATE_FORMATTER.format(new Date(Date.UTC(y, m - 1, d)));
+}
+
 export default function DashboardView({
   semester,
   semesters,
@@ -59,8 +84,10 @@ export default function DashboardView({
 }: DashboardViewProps) {
   const todayLocal = getLocalDateInTimezone(semester.timezone);
   const [isExtraOpen, setIsExtraOpen] = useState(false);
+  const [showExtraDetails, setShowExtraDetails] = useState(false);
   const [extraSubjectId, setExtraSubjectId] = useState(subjects[0]?.id ?? '');
   const [extraStatus, setExtraStatus] = useState<AttendanceStatus>('Pending');
+  const extraAction = useParticleAction();
 
   const subjectMap = useMemo(
     () => new Map(subjects.map((s) => [s.id, s])),
@@ -115,18 +142,21 @@ export default function DashboardView({
   const handleAddExtra = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!extraSubjectId) return;
-    const res = await addExtraOccurrenceToday({
-      semesterId: semester.id,
-      subjectId: extraSubjectId,
-      classDate: todayLocal,
-      initialStatus: extraStatus,
+    await extraAction.run(async () => {
+      const res = await addExtraOccurrenceToday({
+        semesterId: semester.id,
+        subjectId: extraSubjectId,
+        classDate: todayLocal,
+        initialStatus: extraStatus,
+      });
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+      onNotice(`Added Extra class for today (${todayLocal}).`);
+      setTimeout(() => setIsExtraOpen(false), 360);
+      return true;
     });
-    if (!res.ok) {
-      onError(res.message);
-      return;
-    }
-    setIsExtraOpen(false);
-    onNotice(`Added Extra class for today (${todayLocal}).`);
   };
 
   return (
@@ -142,27 +172,46 @@ export default function DashboardView({
           </h1>
         </div>
 
-        {/* Date Range & Semester Selector Pills (Desktop) */}
-        <div className="hidden lg:flex items-center gap-1 flex-wrap">
-          <div className="inline-flex items-center gap-1 px-3.5 py-2 rounded-full bg-bg-secondary-surface border border-border-default text-xs font-mono text-text-secondary">
-            <Calendar size={13} className="text-text-primary" />
-            <span>{semester.startDate}</span>
-          </div>
-          <div className="inline-flex items-center px-3.5 py-2 rounded-full bg-bg-secondary-surface border border-border-default text-xs font-mono text-text-secondary">
-            {semester.endDate}
-          </div>
-          <select
-            aria-label="Active semester"
-            value={semester.id}
-            onChange={(e) => onSelectSemester(e.target.value)}
-            className="px-4 py-2 rounded-full bg-bg-secondary-surface border border-border-default text-xs font-sans font-semibold text-text-primary focus:outline-none focus:border-border-heavy cursor-pointer"
+        {/* Date Range Text & Semester Selector (Desktop) */}
+        <div className="hidden lg:flex items-center gap-3 flex-wrap">
+          <span
+            className="text-xs font-sans text-text-secondary px-1"
+            title={`Semester dates: ${semester.startDate} to ${semester.endDate}`}
           >
-            {semesters.map((sem) => (
-              <option key={sem.id} value={sem.id}>
-                {sem.name} ({sem.status === 'archived' ? 'Archived' : 'Active'})
-              </option>
-            ))}
-          </select>
+            <span className="text-text-tertiary">Term:</span>{' '}
+            <span className="font-medium text-text-primary">
+              {formatTermDate(semester.startDate)}
+            </span>
+            <span className="mx-1.5 text-text-tertiary">→</span>
+            <span className="font-medium text-text-primary">
+              {formatTermDate(semester.endDate)}
+            </span>
+          </span>
+          <Select
+            value={semester.id}
+            onValueChange={onSelectSemester}
+            items={semesters.map((sem) => ({
+              label: `${sem.name} (${sem.status === 'archived' ? 'Archived' : 'Active'})`,
+              value: sem.id,
+            }))}
+          >
+            <SelectTrigger
+              aria-label="Active semester"
+              className="w-auto min-w-[175px] px-4 py-2 rounded-full bg-bg-secondary-surface border-border-default text-xs font-sans font-semibold text-text-primary"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent align="end" className="min-w-[220px]">
+              <SelectGroup>
+                <SelectLabel>Semesters</SelectLabel>
+                {semesters.map((sem) => (
+                  <SelectItem key={sem.id} value={sem.id}>
+                    {sem.name} ({sem.status === 'archived' ? 'Archived' : 'Active'})
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
@@ -246,8 +295,13 @@ export default function DashboardView({
             </div>
 
             <SemiCircleGauge
-              percentage={overall.percentage}
+              percentage={
+                overall.total > 0
+                  ? (100 * overall.missed) / overall.total
+                  : null
+              }
               meetsTarget={overall.meetsTarget}
+              label="Missed"
             />
           </div>
 
@@ -344,8 +398,10 @@ export default function DashboardView({
             <button
               type="button"
               onClick={() => {
+                extraAction.reset();
                 setExtraSubjectId(subjects[0]?.id ?? '');
                 setExtraStatus('Pending');
+                setShowExtraDetails(false);
                 setIsExtraOpen(true);
               }}
               className="px-4 py-2 rounded-full bg-[#111315] text-white text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
@@ -441,62 +497,23 @@ export default function DashboardView({
         )}
       </section>
 
-      {/* Add Extra Class Modal */}
-      <Modal
+      {/* Add Extra Class (Smooth Drawer on mobile, Modal on desktop) */}
+      <AddExtraClassDrawer
         open={isExtraOpen}
-        onClose={() => setIsExtraOpen(false)}
-        title="Add Extra Class (Today Only)"
-        subtitle={`Creates a one-time occurrence on ${todayLocal} tagged Extra.`}
-      >
-        <form onSubmit={handleAddExtra} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="dash-extra-subject"
-                className="text-[11px] font-mono uppercase text-text-secondary"
-              >
-                Subject *
-              </label>
-              <select
-                id="dash-extra-subject"
-                required
-                value={extraSubjectId}
-                onChange={(e) => setExtraSubjectId(e.target.value)}
-                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm text-text-primary"
-              >
-                {subjects.map((sub) => (
-                  <option key={sub.id} value={sub.id}>
-                    {sub.name}
-                  </option>
-                ))}
-              </select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="dash-extra-status"
-                className="text-[11px] font-mono uppercase text-text-secondary"
-              >
-                Initial Status
-              </label>
-              <select
-                id="dash-extra-status"
-                value={extraStatus}
-                onChange={(e) => setExtraStatus(e.target.value as AttendanceStatus)}
-                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm font-mono text-text-primary"
-              >
-                <option value="Pending">Pending</option>
-                <option value="Attended">Attended</option>
-                <option value="Missed">Missed</option>
-                <option value="Off">Off</option>
-              </select>
-          </div>
-          <button
-            type="submit"
-            className="w-full py-3 rounded-full bg-[#111315] text-white font-semibold text-xs uppercase tracking-wider hover:opacity-90 cursor-pointer"
-          >
-            Add Extra Class
-          </button>
-        </form>
-      </Modal>
+        onOpenChange={setIsExtraOpen}
+        expanded={showExtraDetails}
+        onExpandedChange={setShowExtraDetails}
+        todayLocal={todayLocal}
+        timezone={semester.timezone}
+        subjects={subjects}
+        subjectId={extraSubjectId}
+        onSubjectIdChange={setExtraSubjectId}
+        status={extraStatus}
+        onStatusChange={setExtraStatus}
+        actionStatus={extraAction.status}
+        onSubmit={handleAddExtra}
+        idPrefix="dash"
+      />
     </div>
   );
 }

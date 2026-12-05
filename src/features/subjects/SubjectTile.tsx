@@ -46,6 +46,9 @@ import {
 } from '../../data/local/repositories/subjectRepo';
 import { ProvenanceBadge, StatusBadge } from '../../components/ui/Badge';
 import { cn } from '../../lib/utils';
+import ParticleButton, {
+  useParticleAction,
+} from '../../components/ui/ParticleButton';
 
 type Phase = 'closed' | 'open' | 'closing';
 type Page = 'overview' | 'edit' | 'history';
@@ -403,26 +406,31 @@ export function SubjectTile({
     }
   };
 
+  const editAction = useParticleAction();
+
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const parsedTarget =
-      editTarget.trim() === '' ? null : Number(editTarget.trim());
+    await editAction.run(async () => {
+      const parsedTarget =
+        editTarget.trim() === '' ? null : Number(editTarget.trim());
 
-    const res = await updateSubject(subject.id, {
-      name: editName,
-      code: editCode || null,
-      teacher: editTeacher || null,
-      room: editRoom || null,
-      notes: editNotes || null,
-      targetPct: parsedTarget,
+      const res = await updateSubject(subject.id, {
+        name: editName,
+        code: editCode || null,
+        teacher: editTeacher || null,
+        room: editRoom || null,
+        notes: editNotes || null,
+        targetPct: parsedTarget,
+      });
+
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+      onNotice(`Updated "${res.data.name}".`);
+      setTimeout(() => setPage('overview'), 360);
+      return true;
     });
-
-    if (!res.ok) {
-      onError(res.message);
-      return;
-    }
-    onNotice(`Updated "${res.data.name}".`);
-    setPage('overview');
   };
 
   const handleMoveToTrash = async () => {
@@ -648,7 +656,10 @@ export function SubjectTile({
                   <div className="flex flex-col gap-0.5">
                     <button
                       type="button"
-                      onClick={() => setPage('edit')}
+                      onClick={() => {
+                        editAction.reset();
+                        setPage('edit');
+                      }}
                       className={ITEM_CLASS}
                     >
                       <Edit3 size={14} className="text-text-tertiary shrink-0" />
@@ -801,12 +812,16 @@ export function SubjectTile({
                     </div>
                   )}
 
-                  <button
+                  <ParticleButton
                     type="submit"
-                    className="mt-1 w-full py-2.5 rounded-full bg-[#111315] text-white font-semibold text-xs uppercase tracking-wider hover:opacity-90 cursor-pointer"
+                    status={editAction.status}
+                    pendingLabel="Saving"
+                    successLabel="Saved"
+                    errorLabel="Try again"
+                    className="mt-1 w-full py-2.5 uppercase tracking-wider"
                   >
                     Save Changes
-                  </button>
+                  </ParticleButton>
                 </form>
               </div>
 

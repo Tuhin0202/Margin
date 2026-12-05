@@ -1,11 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Archive,
-  Copy,
-  Download,
   HardDrive,
   Plus,
-  RotateCcw,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -27,6 +23,10 @@ import {
 import { loadSampleSemester } from '../../services/sample/loadSampleSemester';
 import { Modal } from '../../components/ui/Modal';
 import DetentDial from '../../components/ui/DetentDial';
+import ParticleButton, {
+  useParticleAction,
+} from '../../components/ui/ParticleButton';
+import UndoButton from '../../components/ui/UndoButton';
 
 interface SettingsViewProps {
   semesters: LocalSemester[];
@@ -89,6 +89,11 @@ export default function SettingsView({
     removedUntouched: number;
     preservedOutOfRange: number;
   } | null>(null);
+  const saveSemAction = useParticleAction();
+  const createSemAction = useParticleAction();
+  const duplicateSemAction = useParticleAction();
+  const timezoneAction = useParticleAction();
+  const trashAction = useParticleAction();
 
   useEffect(() => {
     if (!activeSemester) return;
@@ -146,89 +151,99 @@ export default function SettingsView({
     e.preventDefault();
     if (!activeSemester) return;
 
-    const res = await updateSemesterWithReconciliation(activeSemester.id, {
-      name: editName,
-      startDate: editStart,
-      endDate: editEnd,
-      timezone: editTz,
-      defaultTargetPct: editDefaultTarget,
-      overallTargetPct: hasCustomOverall ? editOverallTarget : null,
+    await saveSemAction.run(async () => {
+      const res = await updateSemesterWithReconciliation(activeSemester.id, {
+        name: editName,
+        startDate: editStart,
+        endDate: editEnd,
+        timezone: editTz,
+        defaultTargetPct: editDefaultTarget,
+        overallTargetPct: hasCustomOverall ? editOverallTarget : null,
+      });
+
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+
+      const r = res.data.reconciliation;
+      if (datesChanged) {
+        onNotice(
+          `Semester updated. Reconciliation: +${r.added} added, ${r.removedUntouched} untouched removed, ${r.preservedOutOfRange} out-of-range records preserved.`
+        );
+      } else {
+        onNotice('Semester settings saved.');
+      }
+      setReconcilePreview(null);
+      return true;
     });
-
-    if (!res.ok) {
-      onError(res.message);
-      return;
-    }
-
-    const r = res.data.reconciliation;
-    if (datesChanged) {
-      onNotice(
-        `Semester updated. Reconciliation: +${r.added} added, ${r.removedUntouched} untouched removed, ${r.preservedOutOfRange} out-of-range records preserved.`
-      );
-    } else {
-      onNotice('Semester settings saved.');
-    }
-    setReconcilePreview(null);
   };
 
   const handleCreateSemester = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await createSemester({
-      name: newName,
-      startDate: newStart,
-      endDate: newEnd,
-      timezone: newTz,
-      defaultTargetPct: newTarget,
-      overallTargetPct: null,
+    await createSemAction.run(async () => {
+      const res = await createSemester({
+        name: newName,
+        startDate: newStart,
+        endDate: newEnd,
+        timezone: newTz,
+        defaultTargetPct: newTarget,
+        overallTargetPct: null,
+      });
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+      onNotice(`Created semester "${res.data.name}".`);
+      setTimeout(() => setIsCreateOpen(false), 360);
+      return true;
     });
-    if (!res.ok) {
-      onError(res.message);
-      return;
-    }
-    setIsCreateOpen(false);
-    onNotice(`Created semester "${res.data.name}".`);
   };
 
   const handleDuplicate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeSemester) return;
-    const res = await duplicateSemester(activeSemester.id, {
-      name: dupName,
-      startDate: dupStart,
-      endDate: dupEnd,
-      timezone: dupTz,
+    await duplicateSemAction.run(async () => {
+      const res = await duplicateSemester(activeSemester.id, {
+        name: dupName,
+        startDate: dupStart,
+        endDate: dupEnd,
+        timezone: dupTz,
+      });
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+      onNotice(
+        `Duplicated setup into "${res.data.semester.name}" (${res.data.copiedSubjects} subjects, ${res.data.copiedSlots} slots, ${res.data.generatedOccurrences} Pending classes). Attendance history was not copied.`
+      );
+      setTimeout(() => setIsDuplicateOpen(false), 360);
+      return true;
     });
+  };
+
+  const handleReopenSemester = async () => {
+    if (!activeSemester) return;
+    const res = await reopenSemester(activeSemester.id);
+    if (!res.ok) {
+      onError(res.message);
+      throw new Error(res.message);
+    }
+    onNotice(
+      'Semester reopened. It will automatically re-archive after 24 hours.'
+    );
+  };
+
+  const handleCommitArchive = async () => {
+    if (!activeSemester) return;
+    const res = await archiveSemester(activeSemester.id);
     if (!res.ok) {
       onError(res.message);
       return;
     }
-    setIsDuplicateOpen(false);
     onNotice(
-      `Duplicated setup into "${res.data.semester.name}" (${res.data.copiedSubjects} subjects, ${res.data.copiedSlots} slots, ${res.data.generatedOccurrences} Pending classes). Attendance history was not copied.`
+      'Semester archived. It remains viewable, editable, and exportable.'
     );
-  };
-
-  const handleArchiveToggle = async () => {
-    if (!activeSemester) return;
-    if (activeSemester.status === 'archived') {
-      const res = await reopenSemester(activeSemester.id);
-      if (!res.ok) {
-        onError(res.message);
-        return;
-      }
-      onNotice(
-        'Semester reopened. It will automatically re-archive after 24 hours.'
-      );
-    } else {
-      const res = await archiveSemester(activeSemester.id);
-      if (!res.ok) {
-        onError(res.message);
-        return;
-      }
-      onNotice(
-        'Semester archived. It remains viewable, editable, and exportable.'
-      );
-    }
   };
 
   const handleMoveToTrash = async () => {
@@ -240,24 +255,30 @@ export default function SettingsView({
     ) {
       return;
     }
-    const res = await softDeleteSemester(activeSemester.id);
-    if (!res.ok) {
-      onError(res.message);
-      return;
-    }
-    onNotice(`Moved "${activeSemester.name}" to Trash (90-day retention).`);
+    await trashAction.run(async () => {
+      const res = await softDeleteSemester(activeSemester.id);
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+      onNotice(`Moved "${activeSemester.name}" to Trash (90-day retention).`);
+      return true;
+    });
   };
 
   const handleSaveDefaultTimezone = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await updateDefaultTimezone(appDefaultTz);
-    if (!res.ok) {
-      onError(res.message);
-      return;
-    }
-    onNotice(
-      `Default timezone for new semesters set to ${appDefaultTz}. Existing semesters were not changed.`
-    );
+    await timezoneAction.run(async () => {
+      const res = await updateDefaultTimezone(appDefaultTz);
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+      onNotice(
+        `Default timezone for new semesters set to ${appDefaultTz}. Existing semesters were not changed.`
+      );
+      return true;
+    });
   };
 
   const lifecycle = activeSemester
@@ -356,15 +377,17 @@ export default function SettingsView({
                 </p>
               )}
             </div>
-            <div className="flex flex-wrap gap-1">
-              <button
-                type="button"
+            <div className="flex flex-wrap items-center gap-3">
+              <ParticleButton
+                variant="text"
                 onClick={() => onExportCsv(activeSemester.id)}
-                className="px-3.5 py-2 rounded-full bg-bg-secondary border border-border-default hover:border-border-heavy text-xs font-mono text-text-primary flex items-center gap-1.5 cursor-pointer"
+                pendingLabel="Exporting"
+                successLabel="Exported"
+                errorLabel="Try again"
+                className="text-xs font-sans"
               >
-                <Download size={14} />
                 Export CSV
-              </button>
+              </ParticleButton>
               <button
                 type="button"
                 onClick={() => {
@@ -374,36 +397,46 @@ export default function SettingsView({
                   setDupTz(activeSemester.timezone);
                   setIsDuplicateOpen(true);
                 }}
-                className="px-3.5 py-2 rounded-full bg-bg-secondary border border-border-default hover:border-border-heavy text-xs font-mono text-text-primary flex items-center gap-1.5 cursor-pointer"
+                className="px-1.5 py-1 rounded-md text-xs font-sans font-medium text-text-secondary hover:text-text-primary hover:underline underline-offset-4 transition-colors cursor-pointer"
               >
-                <Copy size={14} />
                 Duplicate Setup
               </button>
-              <button
-                type="button"
-                onClick={handleArchiveToggle}
-                className="px-3.5 py-2 rounded-full bg-bg-secondary border border-border-default hover:border-border-heavy text-xs font-mono text-text-primary flex items-center gap-1.5 cursor-pointer"
-              >
-                {activeSemester.status === 'archived' ? (
-                  <>
-                    <RotateCcw size={14} />
-                    Reopen (24h)
-                  </>
-                ) : (
-                  <>
-                    <Archive size={14} />
-                    Archive
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
+              {activeSemester.status === 'archived' ? (
+                <ParticleButton
+                  variant="text"
+                  onClick={handleReopenSemester}
+                  pendingLabel="Updating"
+                  successLabel="Reopened"
+                  errorLabel="Try again"
+                  className="text-xs font-sans"
+                >
+                  Reopen (24h)
+                </ParticleButton>
+              ) : (
+                <UndoButton
+                  key={activeSemester.id}
+                  variant="text"
+                  icon={null}
+                  label="Archive"
+                  doneLabel="Archived"
+                  duration={5000}
+                  resetAfter={2400}
+                  onCommit={handleCommitArchive}
+                  onUndo={() => onNotice('Archive cancelled.')}
+                />
+              )}
+              <ParticleButton
+                variant="secondary"
+                status={trashAction.status}
                 onClick={handleMoveToTrash}
-                className="px-3.5 py-2 rounded-full bg-red-50 border border-red-200 hover:bg-red-100 text-xs font-mono text-red-700 flex items-center gap-1.5 cursor-pointer"
+                pendingLabel="Moving"
+                successLabel="Trashed"
+                errorLabel="Try again"
+                className="px-3.5 py-2 bg-red-50 border-red-200 hover:bg-red-100 hover:border-red-300 font-mono font-normal text-red-700"
               >
                 <Trash2 size={14} />
                 Trash
-              </button>
+              </ParticleButton>
             </div>
           </div>
 
@@ -574,12 +607,16 @@ export default function SettingsView({
             </div>
 
             <div className="pt-2">
-              <button
+              <ParticleButton
                 type="submit"
-                className="px-6 py-2.5 bg-[#111315] text-white font-semibold text-xs uppercase tracking-wider rounded-full hover:opacity-90 transition-opacity cursor-pointer"
+                status={saveSemAction.status}
+                pendingLabel="Saving"
+                successLabel="Saved"
+                errorLabel="Try again"
+                className="px-6 py-2.5 uppercase tracking-wider"
               >
                 Save Semester Changes
-              </button>
+              </ParticleButton>
             </div>
           </form>
         </section>
@@ -603,12 +640,16 @@ export default function SettingsView({
               onChange={(e) => setAppDefaultTz(e.target.value)}
               className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm font-mono text-text-primary focus:outline-none focus:border-text-primary"
             />
-            <button
+            <ParticleButton
               type="submit"
-              className="self-start px-4 py-2 bg-[#111315] text-white text-xs font-mono rounded-full hover:opacity-90 cursor-pointer"
+              status={timezoneAction.status}
+              pendingLabel="Updating"
+              successLabel="Updated"
+              errorLabel="Try again"
+              className="self-start px-4 py-2 font-mono font-normal"
             >
               Update Default Timezone
-            </button>
+            </ParticleButton>
           </form>
         </section>
 
@@ -629,18 +670,24 @@ export default function SettingsView({
               {(storageInfo.quotaBytes / (1024 * 1024)).toFixed(0)} MB quota
             </div>
           )}
-          <button
-            type="button"
+          <ParticleButton
+            variant="secondary"
             onClick={async () => {
               const res = await loadSampleSemester();
-              if (!res.ok) onError(res.message);
-              else onNotice('Sample semester added and activated.');
+              if (!res.ok) {
+                onError(res.message);
+                throw new Error(res.message);
+              }
+              onNotice('Sample semester added and activated.');
             }}
-            className="self-start px-4 py-2 bg-bg-secondary border border-border-default hover:border-border-heavy text-xs font-mono text-text-primary rounded-full flex items-center gap-1.5 cursor-pointer"
+            pendingLabel="Loading"
+            successLabel="Loaded"
+            errorLabel="Try again"
+            className="self-start px-4 py-2 font-mono font-normal"
           >
             <Sparkles size={13} />
             Load Sample Semester
-          </button>
+          </ParticleButton>
         </section>
       </div>
 
@@ -757,12 +804,16 @@ export default function SettingsView({
                 />
             </div>
           </div>
-          <button
+          <ParticleButton
             type="submit"
-            className="w-full py-3 bg-[#111315] text-white font-semibold text-xs uppercase tracking-wider rounded-full hover:opacity-90 cursor-pointer"
+            status={createSemAction.status}
+            pendingLabel="Creating"
+            successLabel="Created"
+            errorLabel="Try again"
+            className="w-full py-3 uppercase tracking-wider"
           >
             Create Semester
-          </button>
+          </ParticleButton>
         </form>
       </Modal>
 
@@ -840,12 +891,16 @@ export default function SettingsView({
                 className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
               />
           </div>
-          <button
+          <ParticleButton
             type="submit"
-            className="w-full py-3 bg-[#111315] text-white font-semibold text-xs uppercase tracking-wider rounded-full hover:opacity-90 cursor-pointer"
+            status={duplicateSemAction.status}
+            pendingLabel="Duplicating"
+            successLabel="Duplicated"
+            errorLabel="Try again"
+            className="w-full py-3 uppercase tracking-wider"
           >
             Duplicate Setup
-          </button>
+          </ParticleButton>
         </form>
       </Modal>
     </div>

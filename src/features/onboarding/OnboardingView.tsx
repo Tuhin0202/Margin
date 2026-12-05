@@ -3,6 +3,9 @@ import { CalendarRange, Sparkles, ArrowRight } from 'lucide-react';
 import { createSemester } from '../../data/local/repositories/semesterRepo';
 import { getSemesterPresets } from '../../domain/semester/lifecycle';
 import { loadSampleSemester } from '../../services/sample/loadSampleSemester';
+import ParticleButton, {
+  useParticleAction,
+} from '../../components/ui/ParticleButton';
 
 interface OnboardingViewProps {
   defaultTimezone: string;
@@ -21,6 +24,8 @@ export default function OnboardingView({
   const [timezone, setTimezone] = useState(defaultTimezone);
   const [defaultTargetPct, setDefaultTargetPct] = useState(75);
   const [busy, setBusy] = useState(false);
+  const createAction = useParticleAction();
+  const sampleAction = useParticleAction();
 
   const applyPreset = (id: 'odd' | 'even') => {
     const preset = presets.find((p) => p.id === id);
@@ -33,24 +38,36 @@ export default function OnboardingView({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setBusy(true);
-    const res = await createSemester({
-      name,
-      startDate,
-      endDate,
-      timezone,
-      defaultTargetPct,
-      overallTargetPct: null,
+    await createAction.run(async () => {
+      setBusy(true);
+      const res = await createSemester({
+        name,
+        startDate,
+        endDate,
+        timezone,
+        defaultTargetPct,
+        overallTargetPct: null,
+      });
+      setBusy(false);
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+      return true;
     });
-    setBusy(false);
-    if (!res.ok) onError(res.message);
   };
 
   const handleLoadSample = async () => {
-    setBusy(true);
-    const res = await loadSampleSemester();
-    setBusy(false);
-    if (!res.ok) onError(res.message);
+    await sampleAction.run(async () => {
+      setBusy(true);
+      const res = await loadSampleSemester();
+      setBusy(false);
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+      return true;
+    });
   };
 
   return (
@@ -190,24 +207,32 @@ export default function OnboardingView({
         </div>
 
         <div className="flex flex-col sm:flex-row gap-1 pt-2">
-          <button
+          <ParticleButton
             type="submit"
+            status={createAction.status}
             disabled={busy}
-            className="flex-1 py-3 px-5 bg-[#111315] text-white font-sans font-semibold text-xs uppercase tracking-wider rounded-full hover:opacity-90 transition-opacity flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+            pendingLabel="Creating"
+            successLabel="Created"
+            errorLabel="Try again"
+            className="flex-1 py-3 px-5 font-sans uppercase tracking-wider"
           >
             <CalendarRange size={15} />
             Create Semester
             <ArrowRight size={15} />
-          </button>
-          <button
-            type="button"
+          </ParticleButton>
+          <ParticleButton
+            variant="secondary"
+            status={sampleAction.status}
             disabled={busy}
             onClick={handleLoadSample}
-            className="py-3 px-5 bg-bg-secondary border border-border-default text-text-primary hover:border-border-heavy font-mono text-xs rounded-full transition-colors flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+            pendingLabel="Loading"
+            successLabel="Loaded"
+            errorLabel="Try again"
+            className="py-3 px-5 font-mono font-normal"
           >
             <Sparkles size={14} />
             Load Sample Semester
-          </button>
+          </ParticleButton>
         </div>
       </form>
     </div>

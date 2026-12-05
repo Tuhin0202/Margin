@@ -18,8 +18,9 @@ import {
   deleteExtraOccurrence,
   setOccurrenceStatus,
 } from '../../data/local/repositories/occurrenceRepo';
+import { AddExtraClassDrawer } from '../../components/attendance/AddExtraClassDrawer';
 import { OccurrenceCard } from '../../components/attendance/OccurrenceCard';
-import { Modal } from '../../components/ui/Modal';
+import { useParticleAction } from '../../components/ui/ParticleButton';
 
 interface CalendarViewProps {
   semester: LocalSemester;
@@ -73,8 +74,10 @@ export default function CalendarView({
   const [selectedDate, setSelectedDate] = useState<string>(initialDate);
 
   const [isExtraOpen, setIsExtraOpen] = useState(false);
+  const [showExtraDetails, setShowExtraDetails] = useState(false);
   const [extraSubjectId, setExtraSubjectId] = useState(subjects[0]?.id ?? '');
   const [extraStatus, setExtraStatus] = useState<AttendanceStatus>('Pending');
+  const extraAction = useParticleAction();
 
   useEffect(() => {
     if (!requestedDate || !/^\d{4}-\d{2}-\d{2}$/.test(requestedDate)) return;
@@ -193,18 +196,21 @@ const handleDeleteExtra = async (occurrenceId: string) => {
 const handleAddExtra = async (e: React.FormEvent) => {
   e.preventDefault();
   if (!extraSubjectId) return;
-  const res = await addExtraOccurrenceToday({
-    semesterId: semester.id,
-    subjectId: extraSubjectId,
-    classDate: todayLocal,
-    initialStatus: extraStatus,
+  await extraAction.run(async () => {
+    const res = await addExtraOccurrenceToday({
+      semesterId: semester.id,
+      subjectId: extraSubjectId,
+      classDate: todayLocal,
+      initialStatus: extraStatus,
+    });
+    if (!res.ok) {
+      onError(res.message);
+      return false;
+    }
+    onNotice(`Added Extra class for today (${todayLocal}).`);
+    setTimeout(() => setIsExtraOpen(false), 360);
+    return true;
   });
-  if (!res.ok) {
-    onError(res.message);
-    return;
-  }
-  setIsExtraOpen(false);
-  onNotice(`Added Extra class for today (${todayLocal}).`);
 };
 
 return (
@@ -384,8 +390,10 @@ return (
             <button
               type="button"
               onClick={() => {
+                extraAction.reset();
                 setExtraSubjectId(subjects[0]?.id ?? '');
                 setExtraStatus('Pending');
+                setShowExtraDetails(false);
                 setIsExtraOpen(true);
               }}
               className="px-3.5 py-2 rounded-full bg-[#111315] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer"
@@ -424,61 +432,22 @@ return (
       </div>
     </div>
 
-    <Modal
+    <AddExtraClassDrawer
       open={isExtraOpen}
-      onClose={() => setIsExtraOpen(false)}
-      title="Add Extra Class (Today Only)"
-      subtitle={`Creates a one-time occurrence on ${todayLocal} tagged Extra.`}
-    >
-      <form onSubmit={handleAddExtra} className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="cal-extra-subject"
-            className="text-[11px] font-mono uppercase text-text-secondary"
-          >
-            Subject *
-          </label>
-          <select
-            id="cal-extra-subject"
-            required
-            value={extraSubjectId}
-            onChange={(e) => setExtraSubjectId(e.target.value)}
-            className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm text-text-primary"
-          >
-            {subjects.map((sub) => (
-              <option key={sub.id} value={sub.id}>
-                {sub.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="cal-extra-status"
-            className="text-[11px] font-mono uppercase text-text-secondary"
-          >
-            Initial Status
-          </label>
-          <select
-            id="cal-extra-status"
-            value={extraStatus}
-            onChange={(e) => setExtraStatus(e.target.value as AttendanceStatus)}
-            className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm font-mono text-text-primary"
-          >
-            <option value="Pending">Pending</option>
-            <option value="Attended">Attended</option>
-            <option value="Missed">Missed</option>
-            <option value="Off">Off</option>
-          </select>
-        </div>
-        <button
-          type="submit"
-          className="w-full py-3 rounded-full bg-[#111315] text-white font-semibold text-xs uppercase tracking-wider hover:opacity-90 cursor-pointer"
-        >
-          Add Extra Class
-        </button>
-      </form>
-    </Modal>
+      onOpenChange={setIsExtraOpen}
+      expanded={showExtraDetails}
+      onExpandedChange={setShowExtraDetails}
+      todayLocal={todayLocal}
+      timezone={semester.timezone}
+      subjects={subjects}
+      subjectId={extraSubjectId}
+      onSubjectIdChange={setExtraSubjectId}
+      status={extraStatus}
+      onStatusChange={setExtraStatus}
+      actionStatus={extraAction.status}
+      onSubmit={handleAddExtra}
+      idPrefix="cal"
+    />
   </div>
 );
 }

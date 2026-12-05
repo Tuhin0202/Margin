@@ -77,14 +77,16 @@ export function SegmentedTickBar({
 }
 
 /**
- * Semi-circular arc gauge for attendance vs target visualization.
+ * Semi-circular arc gauge for attendance vs target or missed-class visualization.
  */
 export function SemiCircleGauge({
   percentage,
   meetsTarget,
+  label,
 }: {
   percentage: number | null;
   meetsTarget: boolean | null;
+  label?: string;
 }) {
   const clamped = percentage === null ? 0 : Math.min(100, Math.max(0, percentage));
   const radius = 56;
@@ -120,10 +122,15 @@ export function SemiCircleGauge({
           />
         )}
       </svg>
-      <div className="absolute bottom-0 text-center">
+      <div className="absolute bottom-0 flex flex-col items-center leading-tight text-center">
         <span className="text-sm font-sans font-medium tabular-nums text-text-secondary">
           {percentage === null ? '—' : `${percentage.toFixed(2)}%`}
         </span>
+        {label && (
+          <span className="text-[10px] font-mono uppercase tracking-wider text-text-tertiary">
+            {label}
+          </span>
+        )}
       </div>
     </div>
   );

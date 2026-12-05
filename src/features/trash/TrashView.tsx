@@ -9,6 +9,9 @@ import {
   restoreSubject,
 } from '../../data/local/repositories/trashRepo';
 import { Modal } from '../../components/ui/Modal';
+import ParticleButton, {
+  useParticleAction,
+} from '../../components/ui/ParticleButton';
 
 interface TrashViewProps {
   trashedSubjects: LocalSubject[];
@@ -31,6 +34,7 @@ export default function TrashView({
 }: TrashViewProps) {
   const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget | null>(null);
   const [confirmedChecked, setConfirmedChecked] = useState(false);
+  const deleteAction = useParticleAction();
 
   const semesterNameMap = new Map(
     [...allSemesters, ...trashedSemesters].map((s) => [s.id, s.name])
@@ -40,7 +44,7 @@ export default function TrashView({
     const res = await restoreSubject(sub.id);
     if (!res.ok) {
       onError(res.message);
-      return;
+      throw new Error(res.message);
     }
     onNotice(
       `Restored "${sub.name}" and its attendance history. Old recurring timetable slots were not restored.`
@@ -51,7 +55,7 @@ export default function TrashView({
     const res = await restoreSemester(sem.id);
     if (!res.ok) {
       onError(res.message);
-      return;
+      throw new Error(res.message);
     }
     onNotice(`Restored semester "${sem.name}" (${res.data.status}).`);
   };
@@ -60,21 +64,26 @@ export default function TrashView({
     e.preventDefault();
     if (!confirmTarget || !confirmedChecked) return;
 
-    const res =
-      confirmTarget.kind === 'subject'
-        ? await permanentlyDeleteSubject(confirmTarget.item.id, true)
-        : await permanentlyDeleteSemester(confirmTarget.item.id, true);
+    await deleteAction.run(async () => {
+      const res =
+        confirmTarget.kind === 'subject'
+          ? await permanentlyDeleteSubject(confirmTarget.item.id, true)
+          : await permanentlyDeleteSemester(confirmTarget.item.id, true);
 
-    if (!res.ok) {
-      onError(res.message);
-      return;
-    }
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
 
-    onNotice(
-      `Permanently deleted ${confirmTarget.kind} "${confirmTarget.item.name}".`
-    );
-    setConfirmTarget(null);
-    setConfirmedChecked(false);
+      onNotice(
+        `Permanently deleted ${confirmTarget.kind} "${confirmTarget.item.name}".`
+      );
+      setTimeout(() => {
+        setConfirmTarget(null);
+        setConfirmedChecked(false);
+      }, 360);
+      return true;
+    });
   };
 
   const isEmpty = trashedSubjects.length === 0 && trashedSemesters.length === 0;
@@ -119,14 +128,16 @@ export default function TrashView({
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button
-                        type="button"
+                      <ParticleButton
                         onClick={() => handleRestoreSemester(sem)}
-                        className="px-4 py-2 rounded-full bg-[#111315] text-white text-xs font-mono flex items-center gap-1.5 cursor-pointer"
+                        pendingLabel="Restoring"
+                        successLabel="Restored"
+                        errorLabel="Try again"
+                        className="px-4 py-2 font-mono font-normal"
                       >
                         <RotateCcw size={13} />
                         Restore
-                      </button>
+                      </ParticleButton>
                       <button
                         type="button"
                         onClick={() => {
@@ -174,14 +185,16 @@ export default function TrashView({
                       </div>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button
-                        type="button"
+                      <ParticleButton
                         onClick={() => handleRestoreSubject(sub)}
-                        className="px-4 py-2 rounded-full bg-[#111315] text-white text-xs font-mono flex items-center gap-1.5 cursor-pointer"
+                        pendingLabel="Restoring"
+                        successLabel="Restored"
+                        errorLabel="Try again"
+                        className="px-4 py-2 font-mono font-normal"
                       >
                         <RotateCcw size={13} />
                         Restore
-                      </button>
+                      </ParticleButton>
                       <button
                         type="button"
                         onClick={() => {
@@ -236,13 +249,18 @@ export default function TrashView({
               >
                 Cancel
               </button>
-              <button
+              <ParticleButton
                 type="submit"
+                variant="danger"
+                status={deleteAction.status}
                 disabled={!confirmedChecked}
-                className="flex-1 py-2.5 rounded-full bg-red-600 text-white font-semibold text-xs uppercase tracking-wider disabled:opacity-40 cursor-pointer"
+                pendingLabel="Deleting"
+                successLabel="Deleted"
+                errorLabel="Try again"
+                className="flex-1 py-2.5 uppercase tracking-wider"
               >
                 Delete Permanently
-              </button>
+              </ParticleButton>
             </div>
           </form>
         )}

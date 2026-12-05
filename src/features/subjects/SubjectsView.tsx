@@ -2,8 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   AlertCircle,
   BookOpen,
-  ChevronDown,
-  ChevronUp,
   Plus,
 } from 'lucide-react';
 import {
@@ -13,7 +11,10 @@ import {
   LocalSubject,
 } from '../../domain/types';
 import { createSubject } from '../../data/local/repositories/subjectRepo';
-import { Modal } from '../../components/ui/Modal';
+import { RollingValue, SmoothDrawer } from '../../components/ui/SmoothDrawer';
+import ParticleButton, {
+  useParticleAction,
+} from '../../components/ui/ParticleButton';
 import { SubjectTile } from './SubjectTile';
 
 interface SubjectsViewProps {
@@ -45,6 +46,7 @@ export default function SubjectsView({
   const [customTarget, setCustomTarget] = useState('');
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
   const [autoOpenId, setAutoOpenId] = useState<string | null>(null);
+  const addSubjectAction = useParticleAction();
 
   useEffect(() => {
     if (requestedSubjectId) {
@@ -61,6 +63,7 @@ export default function SubjectsView({
     setCustomTarget('');
     setShowAdvanced(false);
     setConfirmDuplicate(false);
+    addSubjectAction.reset();
   };
 
   const normalizedInput = name.trim().toLowerCase();
@@ -75,27 +78,32 @@ export default function SubjectsView({
       return;
     }
 
-    const parsedTarget =
-      customTarget.trim() === '' ? null : Number(customTarget.trim());
+    await addSubjectAction.run(async () => {
+      const parsedTarget =
+        customTarget.trim() === '' ? null : Number(customTarget.trim());
 
-    const res = await createSubject({
-      semesterId: semester.id,
-      name,
-      code: code || null,
-      teacher: teacher || null,
-      room: room || null,
-      notes: notes || null,
-      targetPct: parsedTarget,
+      const res = await createSubject({
+        semesterId: semester.id,
+        name,
+        code: code || null,
+        teacher: teacher || null,
+        room: room || null,
+        notes: notes || null,
+        targetPct: parsedTarget,
+      });
+
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+
+      onNotice(`Added subject "${res.data.name}".`);
+      setTimeout(() => {
+        resetAddForm();
+        setIsAddOpen(false);
+      }, 360);
+      return true;
     });
-
-    if (!res.ok) {
-      onError(res.message);
-      return;
-    }
-
-    onNotice(`Added subject "${res.data.name}".`);
-    resetAddForm();
-    setIsAddOpen(false);
   };
 
   return (
@@ -153,164 +161,182 @@ export default function SubjectsView({
         </div>
       )}
 
-      {/* Add Subject Modal */}
-      <Modal
+      {/* Add Subject Smooth Drawer */}
+      <SmoothDrawer
         open={isAddOpen}
-        onClose={() => setIsAddOpen(false)}
+        onOpenChange={setIsAddOpen}
+        expanded={showAdvanced}
+        onExpandedChange={setShowAdvanced}
         title="Add Subject"
-        subtitle={`Manual subject for ${semester.name}`}
-      >
-        <form onSubmit={handleAddSubject} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="add-sub-name"
-              className="text-[11px] font-mono uppercase text-text-secondary"
-            >
-              Subject Name *
-            </label>
-            <input
-              id="add-sub-name"
-              type="text"
-              required
-              value={name}
-              onChange={(e) => {
-                setName(e.target.value);
-                setConfirmDuplicate(false);
-              }}
-              placeholder="e.g. Database Systems"
-              className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm text-text-primary focus:outline-none focus:border-text-primary"
-            />
+        description={`Manual subject for ${semester.name}`}
+        detailsLabel="Optional details (Target, Code, Teacher, Room, Notes)"
+        hideDetailsLabel="Hide details"
+        wrapInForm
+        onSubmit={handleAddSubject}
+        rightSummary={(() => {
+          const parsed =
+            customTarget.trim() !== '' && !Number.isNaN(Number(customTarget))
+              ? Math.min(100, Math.max(0, Number(customTarget)))
+              : semester.defaultTargetPct;
+          return (
+            <div>
+              <p className="text-[11px] font-mono uppercase tracking-wider text-text-tertiary">
+                Target
+              </p>
+              <p className="mt-0.5 font-display text-lg leading-6 tracking-tight text-text-primary">
+                <RollingValue value={parsed} format={`${parsed.toFixed(0)}%`} />
+              </p>
+            </div>
+          );
+        })()}
+        headerFooter={
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="add-sub-name"
+                className="text-[11px] font-mono uppercase text-text-secondary"
+              >
+                Subject Name *
+              </label>
+              <input
+                id="add-sub-name"
+                type="text"
+                required
+                value={name}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setConfirmDuplicate(false);
+                }}
+                placeholder="e.g. Database Systems"
+                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm text-text-primary focus:outline-none focus:border-text-primary"
+              />
+            </div>
+
+            {duplicateExists && (
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-start gap-2 text-xs text-amber-800">
+                <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                <span>
+                  An active subject named &ldquo;{name.trim()}&rdquo; already exists in
+                  this semester. Submitting again will create a separate subject rather
+                  than merging or resetting history.
+                </span>
+              </div>
+            )}
           </div>
-
-          {duplicateExists && (
-            <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 flex items-start gap-2 text-xs text-amber-800">
-              <AlertCircle size={15} className="shrink-0 mt-0.5" />
-              <span>
-                An active subject named &ldquo;{name.trim()}&rdquo; already exists in
-                this semester. Submitting again will create a separate subject rather
-                than merging or resetting history.
-              </span>
-            </div>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setShowAdvanced(!showAdvanced)}
-            className="flex items-center justify-between px-3.5 py-2.5 rounded-lg bg-bg-secondary border border-border-default text-xs font-mono text-text-secondary hover:text-text-primary cursor-pointer"
-          >
-            <span>Advanced (Target, Code, Teacher, Room, Notes)</span>
-            {showAdvanced ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-          </button>
-
-          {showAdvanced && (
-            <div className="flex flex-col gap-2 p-3.5 rounded-lg bg-bg-secondary border border-border-default">
-              <div className="grid grid-cols-2 gap-2">
-                <div className="flex flex-col gap-1">
-                    <label
-                      htmlFor="add-sub-code"
-                      className="text-[10px] font-mono uppercase text-text-secondary"
-                    >
-                      Subject Code
-                    </label>
-                    <input
-                      id="add-sub-code"
-                      type="text"
-                      value={code}
-                      onChange={(e) => setCode(e.target.value)}
-                      placeholder="Optional"
-                      className="bg-bg-secondary-surface border border-border-default rounded-lg px-2.5 py-1.5 text-xs text-text-primary"
-                    />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <label
-                      htmlFor="add-sub-target"
-                      className="text-[10px] font-mono uppercase text-text-secondary"
-                    >
-                      Target Override (%)
-                    </label>
-                    <input
-                      id="add-sub-target"
-                      type="number"
-                      min={0}
-                      max={100}
-                      step="0.01"
-                      value={customTarget}
-                      onChange={(e) => setCustomTarget(e.target.value)}
-                      placeholder={`Default (${semester.defaultTargetPct}%)`}
-                      className="bg-bg-secondary-surface border border-border-default rounded-lg px-2.5 py-1.5 text-xs font-mono text-text-primary"
-                    />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="flex flex-col gap-1">
-                    <label
-                      htmlFor="add-sub-teacher"
-                      className="text-[10px] font-mono uppercase text-text-secondary"
-                    >
-                      Teacher
-                    </label>
-                    <input
-                      id="add-sub-teacher"
-                      type="text"
-                      value={teacher}
-                      onChange={(e) => setTeacher(e.target.value)}
-                      placeholder="Optional"
-                      className="bg-bg-secondary-surface border border-border-default rounded-lg px-2.5 py-1.5 text-xs text-text-primary"
-                    />
-                </div>
-                <div className="flex flex-col gap-1">
-                    <label
-                      htmlFor="add-sub-room"
-                      className="text-[10px] font-mono uppercase text-text-secondary"
-                    >
-                      Room
-                    </label>
-                    <input
-                      id="add-sub-room"
-                      type="text"
-                      value={room}
-                      onChange={(e) => setRoom(e.target.value)}
-                      placeholder="Optional"
-                      className="bg-bg-secondary-surface border border-border-default rounded-lg px-2.5 py-1.5 text-xs text-text-primary"
-                    />
-                </div>
-              </div>
-              <div className="flex flex-col gap-1">
-                  <label
-                    htmlFor="add-sub-notes"
-                    className="text-[10px] font-mono uppercase text-text-secondary"
-                  >
-                    Notes
-                  </label>
-                  <textarea
-                    id="add-sub-notes"
-                    rows={2}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                    placeholder="Optional course notes"
-                    className="bg-bg-secondary-surface border border-border-default rounded-lg px-2.5 py-1.5 text-xs text-text-primary resize-none"
-                  />
-              </div>
-            </div>
-          )}
-
-          <div className="flex gap-2 pt-2">
+        }
+        actions={
+          <div className="flex gap-2">
             <button
               type="button"
               onClick={() => setIsAddOpen(false)}
-              className="flex-1 py-2.5 rounded-full border border-border-default text-xs font-mono text-text-secondary cursor-pointer"
+              className="flex-1 py-2.5 rounded-full border border-border-default text-xs font-mono text-text-secondary hover:border-border-heavy cursor-pointer"
             >
               Cancel
             </button>
-            <button
+            <ParticleButton
               type="submit"
-              className="flex-1 py-2.5 rounded-full bg-[#111315] text-white font-semibold text-xs uppercase tracking-wider hover:opacity-90 cursor-pointer"
+              status={addSubjectAction.status}
+              pendingLabel="Saving"
+              successLabel="Saved"
+              errorLabel="Try again"
+              className="flex-[1.6] py-2.5 uppercase tracking-wider"
             >
               {duplicateExists ? 'Create Separate Subject' : 'Save Subject'}
-            </button>
+            </ParticleButton>
           </div>
-        </form>
-      </Modal>
+        }
+        detailsContent={
+          <div className="flex flex-col gap-2.5 p-3.5 rounded-xl bg-bg-secondary border border-border-default">
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="add-sub-code"
+                  className="text-[10px] font-mono uppercase text-text-secondary"
+                >
+                  Subject Code
+                </label>
+                <input
+                  id="add-sub-code"
+                  type="text"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value)}
+                  placeholder="Optional"
+                  className="bg-bg-secondary-surface border border-border-default rounded-lg px-2.5 py-1.5 text-xs text-text-primary"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="add-sub-target"
+                  className="text-[10px] font-mono uppercase text-text-secondary"
+                >
+                  Target Override (%)
+                </label>
+                <input
+                  id="add-sub-target"
+                  type="number"
+                  min={0}
+                  max={100}
+                  step="0.01"
+                  value={customTarget}
+                  onChange={(e) => setCustomTarget(e.target.value)}
+                  placeholder={`Default (${semester.defaultTargetPct}%)`}
+                  className="bg-bg-secondary-surface border border-border-default rounded-lg px-2.5 py-1.5 text-xs font-mono text-text-primary"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="add-sub-teacher"
+                  className="text-[10px] font-mono uppercase text-text-secondary"
+                >
+                  Teacher
+                </label>
+                <input
+                  id="add-sub-teacher"
+                  type="text"
+                  value={teacher}
+                  onChange={(e) => setTeacher(e.target.value)}
+                  placeholder="Optional"
+                  className="bg-bg-secondary-surface border border-border-default rounded-lg px-2.5 py-1.5 text-xs text-text-primary"
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <label
+                  htmlFor="add-sub-room"
+                  className="text-[10px] font-mono uppercase text-text-secondary"
+                >
+                  Room
+                </label>
+                <input
+                  id="add-sub-room"
+                  type="text"
+                  value={room}
+                  onChange={(e) => setRoom(e.target.value)}
+                  placeholder="Optional"
+                  className="bg-bg-secondary-surface border border-border-default rounded-lg px-2.5 py-1.5 text-xs text-text-primary"
+                />
+              </div>
+            </div>
+            <div className="flex flex-col gap-1">
+              <label
+                htmlFor="add-sub-notes"
+                className="text-[10px] font-mono uppercase text-text-secondary"
+              >
+                Notes
+              </label>
+              <textarea
+                id="add-sub-notes"
+                rows={2}
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Optional course notes"
+                className="bg-bg-secondary-surface border border-border-default rounded-lg px-2.5 py-1.5 text-xs text-text-primary resize-none"
+              />
+            </div>
+          </div>
+        }
+      />
     </div>
   );
 }

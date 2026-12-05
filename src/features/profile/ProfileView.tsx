@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { Check, User } from 'lucide-react';
 import { setStudentName } from '../../data/local/repositories/settingsRepo';
+import ParticleButton, {
+  useParticleAction,
+} from '../../components/ui/ParticleButton';
 
 interface ProfileViewProps {
   studentName: string;
@@ -14,7 +17,7 @@ export default function ProfileView({
   onNotice,
 }: ProfileViewProps) {
   const [name, setName] = useState(studentName);
-  const [saving, setSaving] = useState(false);
+  const saveAction = useParticleAction();
 
   useEffect(() => {
     setName(studentName);
@@ -22,14 +25,15 @@ export default function ProfileView({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaving(true);
-    const res = await setStudentName(name);
-    setSaving(false);
-    if (!res.ok) {
-      onError(res.message);
-      return;
-    }
-    onNotice('Profile name updated.');
+    await saveAction.run(async () => {
+      const res = await setStudentName(name);
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+      onNotice('Profile name updated.');
+      return true;
+    });
   };
 
   const initial = (name.trim() || 'S').charAt(0).toUpperCase();
@@ -81,14 +85,17 @@ export default function ProfileView({
             </div>
 
             <div>
-              <button
+              <ParticleButton
                 type="submit"
-                disabled={saving}
-                className="px-5 py-2.5 rounded-full bg-[#111315] text-white font-sans font-semibold text-xs tracking-wide hover:opacity-90 transition-opacity inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                status={saveAction.status}
+                pendingLabel="Saving"
+                successLabel="Saved"
+                errorLabel="Try again"
+                icon={<Check size={14} />}
+                className="font-sans tracking-wide"
               >
-                <Check size={14} />
                 Save Name
-              </button>
+              </ParticleButton>
             </div>
           </form>
         </section>

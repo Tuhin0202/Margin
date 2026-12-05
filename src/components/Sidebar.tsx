@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import {
   LayoutDashboard,
   Calendar,
@@ -8,11 +8,22 @@ import {
   Settings,
   Trash2,
   Bell,
-  Search,
   User,
+  ArrowRightLeft,
+  Download,
 } from 'lucide-react';
 import { LocalSemester, LocalSubject } from '../domain/types';
 import { MorphicNavbar } from './ui/MorphicNavbar';
+import { ActionSearchBar, type CommandItem } from './ui/ActionSearchBar';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from './ui/select';
 
 export type NavTab =
   | 'dashboard'
@@ -35,6 +46,7 @@ interface SidebarProps {
   onSelectSemester: (semesterId: string) => void;
   onQuickJumpSubject?: (subjectId: string) => void;
   onQuickJumpDate?: (dateStr: string) => void;
+  onExportCsv?: () => Promise<void>;
   trashCount: number;
   notificationCount: number;
 }
@@ -61,25 +73,195 @@ export default function Sidebar({
   onSelectSemester,
   onQuickJumpSubject,
   onQuickJumpDate,
+  onExportCsv,
   trashCount,
   notificationCount,
 }: SidebarProps) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchFocused, setSearchFocused] = useState(false);
+  const commandItems = useMemo<CommandItem[]>(() => {
+    const items: CommandItem[] = [
+      {
+        id: 'nav-dashboard',
+        label: 'Dashboard',
+        icon: <LayoutDashboard className="size-4" />,
+        group: 'Navigate',
+        keywords: ['home', 'overview', 'today'],
+      },
+      {
+        id: 'nav-calendar',
+        label: 'Calendar',
+        icon: <Calendar className="size-4" />,
+        group: 'Navigate',
+        keywords: ['schedule', 'dates', 'month'],
+      },
+      {
+        id: 'nav-subjects',
+        label: 'Subjects',
+        icon: <BookOpen className="size-4" />,
+        group: 'Navigate',
+        keywords: ['courses', 'classes', 'target'],
+      },
+      {
+        id: 'nav-timetable',
+        label: 'Timetable',
+        icon: <CalendarDays className="size-4" />,
+        group: 'Navigate',
+        keywords: ['weekly', 'slots', 'recurring'],
+      },
+      {
+        id: 'nav-what-if',
+        label: 'What-If',
+        icon: <Calculator className="size-4" />,
+        group: 'Navigate',
+        keywords: ['calculator', 'simulate', 'predict'],
+      },
+      {
+        id: 'nav-notifications',
+        label: 'Notifications',
+        icon: <Bell className="size-4" />,
+        group: 'Navigate',
+        keywords: ['alerts', 'warnings'],
+      },
+      {
+        id: 'nav-settings',
+        label: 'Settings',
+        icon: <Settings className="size-4" />,
+        group: 'Navigate',
+        keywords: ['preferences', 'threshold', 'archive'],
+      },
+      {
+        id: 'nav-trash',
+        label: 'Trash',
+        icon: <Trash2 className="size-4" />,
+        group: 'Navigate',
+        keywords: ['deleted', 'restore', 'bin'],
+      },
+      {
+        id: 'nav-profile',
+        label: 'Profile',
+        icon: <User className="size-4" />,
+        group: 'Navigate',
+        keywords: ['account', 'student', 'name'],
+      },
+    ];
 
-  const trimmedQuery = searchQuery.trim().toLowerCase();
-  const isDateQuery = /^\d{4}-\d{2}-\d{2}$/.test(trimmedQuery);
+    if (subjects.length > 0) {
+      items.push({
+        id: 'subjects-page',
+        label: 'Jump to Subject…',
+        icon: <BookOpen className="size-4" />,
+        group: 'Jump to',
+        keywords: ['course', 'subject', 'code'],
+        placeholder: 'Search subjects by name or code…',
+        children: subjects.map((sub) => ({
+          id: `subject:${sub.id}`,
+          label: sub.name,
+          icon: <BookOpen className="size-4" />,
+          keywords: [sub.code ?? '', 'subject'],
+        })),
+      });
+    }
 
-  const matchingSubjects = useMemo(() => {
-    if (!trimmedQuery) return [];
-    return subjects
-      .filter(
-        (s) =>
-          s.name.toLowerCase().includes(trimmedQuery) ||
-          (s.code ?? '').toLowerCase().includes(trimmedQuery)
-      )
-      .slice(0, 5);
-  }, [subjects, trimmedQuery]);
+    if (semesters.length > 0) {
+      items.push({
+        id: 'semesters-page',
+        label: 'Switch Semester…',
+        icon: <ArrowRightLeft className="size-4" />,
+        group: 'Jump to',
+        keywords: ['term', 'semester', 'switch'],
+        placeholder: 'Choose active semester…',
+        children: semesters.map((sem) => ({
+          id: `semester:${sem.id}`,
+          label: sem.name,
+          icon: <ArrowRightLeft className="size-4" />,
+          keywords: [
+            sem.startDate,
+            sem.endDate,
+            activeSemester?.id === sem.id ? 'active current' : '',
+          ].filter(Boolean),
+        })),
+      });
+    }
+
+    if (onQuickJumpDate) {
+      items.push({
+        id: 'action-jump-today',
+        label: 'Jump to Today in Calendar',
+        icon: <Calendar className="size-4" />,
+        group: 'Actions',
+        keywords: ['today', 'date', 'calendar'],
+      });
+    }
+
+    if (activeSemester && onExportCsv) {
+      items.push({
+        id: 'action-export-csv',
+        label: `Export ${activeSemester.name} CSV`,
+        icon: <Download className="size-4" />,
+        group: 'Actions',
+        keywords: ['download', 'backup', 'spreadsheet', 'csv'],
+      });
+    }
+
+    return items;
+  }, [subjects, semesters, activeSemester, onQuickJumpDate, onExportCsv]);
+
+  const dynamicDateItems = useCallback(
+    (query: string): CommandItem[] => {
+      const trimmed = query.trim();
+      if (!onQuickJumpDate || !/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+        return [];
+      }
+      return [
+        {
+          id: `date:${trimmed}`,
+          label: `Jump to Calendar: ${trimmed}`,
+          icon: <Calendar className="size-4" />,
+          group: 'Calendar Date',
+        },
+      ];
+    },
+    [onQuickJumpDate]
+  );
+
+  const handleCommandSelect = useCallback(
+    (item: CommandItem) => {
+      if (item.id.startsWith('nav-')) {
+        const tab = item.id.slice(4) as NavTab;
+        setActiveTab(tab);
+        return;
+      }
+      if (item.id.startsWith('subject:')) {
+        const subjectId = item.id.slice('subject:'.length);
+        if (onQuickJumpSubject) {
+          onQuickJumpSubject(subjectId);
+        } else {
+          setActiveTab('subjects');
+        }
+        return;
+      }
+      if (item.id.startsWith('semester:')) {
+        const semesterId = item.id.slice('semester:'.length);
+        onSelectSemester(semesterId);
+        return;
+      }
+      if (item.id.startsWith('date:') && onQuickJumpDate) {
+        onQuickJumpDate(item.id.slice('date:'.length));
+        return;
+      }
+      if (item.id === 'action-jump-today' && onQuickJumpDate) {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        onQuickJumpDate(`${yyyy}-${mm}-${dd}`);
+        return;
+      }
+      if (item.id === 'action-export-csv' && onExportCsv) {
+        return onExportCsv();
+      }
+    },
+    [setActiveTab, onQuickJumpSubject, onSelectSemester, onQuickJumpDate, onExportCsv]
+  );
 
   const studentInitial = (studentName.trim() || 'S').charAt(0).toUpperCase();
 
@@ -119,152 +301,89 @@ export default function Sidebar({
           </div>
 
           {/* Right: Search, Utility Icons & Profile */}
-          <div className="flex items-center gap-1 shrink-0">
-            {/* Quick Search */}
-            <div className="relative">
-              <div className="flex items-center gap-1 bg-bg-secondary-surface border border-border-default rounded-full px-3.5 py-1.5 w-56 focus-within:border-border-heavy">
-                <Search size={14} className="text-text-tertiary shrink-0" />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onFocus={() => setSearchFocused(true)}
-                  onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search subject or YYYY-MM-DD"
-                  aria-label="Search subjects or jump to date"
-                  className="bg-transparent text-xs text-text-primary placeholder:text-text-tertiary focus:outline-none w-full"
-                />
-              </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Quick Command Palette */}
+            <ActionSearchBar
+              items={commandItems}
+              dynamicItems={dynamicDateItems}
+              defaultRecent={['nav-dashboard', 'nav-subjects', 'action-jump-today']}
+              onSelect={handleCommandSelect}
+              shortcut
+              label="Search commands, subjects, or YYYY-MM-DD"
+              placeholder="Search or jump to…"
+              className="w-64"
+            />
 
-              {searchFocused && trimmedQuery.length > 0 && (
-                <div className="absolute right-0 mt-2 w-64 bg-bg-secondary-surface border border-border-default rounded-xl shadow-lg p-1.5 z-50">
-                  {isDateQuery && onQuickJumpDate && (
-                    <button
-                      type="button"
-                      onMouseDown={() => {
-                        onQuickJumpDate(trimmedQuery);
-                        setSearchQuery('');
-                      }}
-                      className="w-full text-left px-3 py-2 rounded-md hover:bg-bg-secondary text-xs font-mono text-text-primary cursor-pointer"
-                    >
-                      Jump to Calendar: {trimmedQuery}
-                    </button>
-                  )}
-                  {matchingSubjects.map((sub) => (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      onMouseDown={() => {
-                        if (onQuickJumpSubject) onQuickJumpSubject(sub.id);
-                        else setActiveTab('subjects');
-                        setSearchQuery('');
-                      }}
-                      className="w-full text-left px-3 py-2 rounded-md hover:bg-bg-secondary text-xs text-text-primary flex items-center justify-between cursor-pointer"
-                    >
-                      <span className="font-semibold truncate">{sub.name}</span>
-                      {sub.code && (
-                        <span className="text-[10px] font-mono text-text-tertiary ml-2">
-                          {sub.code}
-                        </span>
-                      )}
-                    </button>
-                  ))}
-                  {!isDateQuery && matchingSubjects.length === 0 && (
-                    <div className="px-3 py-2 text-xs text-text-tertiary">
-                      No matching subjects (or enter YYYY-MM-DD).
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Notifications Button */}
+            {/* Notifications Icon */}
             <button
               type="button"
               id="nav-notifications"
               aria-label="Notifications"
+              title="Notifications"
               onClick={() => setActiveTab('notifications')}
-              className={`relative w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+              className={`relative p-2 rounded-full transition-colors cursor-pointer ${
                 activeTab === 'notifications'
-                  ? 'bg-[#111315] text-white border-[#111315]'
-                  : 'bg-bg-secondary-surface text-text-primary border-border-default hover:border-border-heavy'
+                  ? 'text-[#111315] bg-bg-secondary'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
-              <Bell size={15} />
+              <Bell size={17} />
               {notificationCount > 0 && (
                 <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#22C55E]" />
               )}
             </button>
 
-            {/* Trash Button */}
+            {/* Trash Icon */}
             <button
               type="button"
               id="nav-trash"
               aria-label="Trash"
+              title="Trash"
               onClick={() => setActiveTab('trash')}
-              className={`relative w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+              className={`relative p-2 rounded-full transition-colors cursor-pointer ${
                 activeTab === 'trash'
-                  ? 'bg-[#111315] text-white border-[#111315]'
-                  : 'bg-bg-secondary-surface text-text-primary border-border-default hover:border-border-heavy'
+                  ? 'text-[#111315] bg-bg-secondary'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
-              <Trash2 size={15} />
+              <Trash2 size={17} />
               {trashCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#111315] text-white text-[9px] font-mono flex items-center justify-center">
+                <span className="absolute -top-0.5 -right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#111315] text-white text-[9px] font-mono flex items-center justify-center">
                   {trashCount}
                 </span>
               )}
             </button>
 
-            {/* Settings Button */}
+            {/* Settings Icon */}
             <button
               type="button"
               id="nav-settings"
               aria-label="Settings"
+              title="Settings"
               onClick={() => setActiveTab('settings')}
-              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${
+              className={`p-2 rounded-full transition-colors cursor-pointer ${
                 activeTab === 'settings'
-                  ? 'bg-[#111315] text-white border-[#111315]'
-                  : 'bg-bg-secondary-surface text-text-primary border-border-default hover:border-border-heavy'
+                  ? 'text-[#111315] bg-bg-secondary'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
-              <Settings size={15} />
+              <Settings size={17} />
             </button>
 
-            {/* Profile Button */}
+            {/* Profile Logo */}
             <button
               type="button"
               id="nav-profile"
+              aria-label="Profile"
+              title={studentName}
               onClick={() => setActiveTab('profile')}
-              className={`flex items-center gap-2.5 pl-1.5 pr-3.5 py-1 rounded-full border transition-colors cursor-pointer ${
+              className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all cursor-pointer ${
                 activeTab === 'profile'
-                  ? 'bg-[#111315] text-white border-[#111315]'
-                  : 'bg-bg-secondary-surface text-text-primary border-border-default hover:border-border-heavy'
+                  ? 'bg-[#111315] text-white ring-2 ring-[#86EFAC]'
+                  : 'bg-[#86EFAC]/70 text-[#111315] hover:bg-[#86EFAC]'
               }`}
             >
-              <span
-                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold ${
-                  activeTab === 'profile'
-                    ? 'bg-white text-[#111315]'
-                    : 'bg-[#86EFAC]/60 text-[#111315]'
-                }`}
-              >
-                {studentInitial}
-              </span>
-              <span className="flex flex-col text-left leading-tight">
-                <span className="text-xs font-semibold max-w-[110px] truncate">
-                  {studentName}
-                </span>
-                <span
-                  className={`text-[10px] ${
-                    activeTab === 'profile'
-                      ? 'text-zinc-300'
-                      : 'text-text-tertiary'
-                  }`}
-                >
-                  Profile
-                </span>
-              </span>
+              {studentInitial}
             </button>
           </div>
         </div>
@@ -283,18 +402,28 @@ export default function Sidebar({
             Margin
           </span>
           {semesters.length > 0 && activeSemester && (
-            <select
-              aria-label="Active semester"
+            <Select
               value={activeSemester.id}
-              onChange={(e) => onSelectSemester(e.target.value)}
-              className="bg-bg-secondary border border-border-default rounded-full px-2.5 py-1 text-[11px] font-medium text-text-primary max-w-[128px] truncate"
+              onValueChange={onSelectSemester}
+              items={semesters.map((sem) => ({ label: sem.name, value: sem.id }))}
             >
-              {semesters.map((sem) => (
-                <option key={sem.id} value={sem.id}>
-                  {sem.name}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger
+                aria-label="Active semester"
+                className="w-auto max-w-[138px] rounded-full bg-bg-secondary border-border-default px-2.5 py-1 text-[11px] font-medium text-text-primary"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="start" className="min-w-[180px]">
+                <SelectGroup>
+                  <SelectLabel>Semesters</SelectLabel>
+                  {semesters.map((sem) => (
+                    <SelectItem key={sem.id} value={sem.id}>
+                      {sem.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           )}
         </div>
 

@@ -165,6 +165,9 @@ export default function App() {
         onSelectSemester={handleSelectSemester}
         onQuickJumpSubject={handleQuickJumpSubject}
         onQuickJumpDate={handleQuickJumpDate}
+        onExportCsv={
+          activeSemester ? () => handleExportCsv(activeSemester.id) : undefined
+        }
         trashCount={trashCount}
         notificationCount={notificationCount}
       />
