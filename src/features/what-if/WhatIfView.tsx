@@ -103,7 +103,7 @@ export default function WhatIfView({
         <span className="text-xs font-mono text-text-secondary">
           Uses exact semester rules without altering saved records
         </span>
-        <h1 className="font-sans text-3xl md:text-5xl font-bold tracking-tight text-text-primary mt-1">
+        <h1 className="font-page-title text-[3rem] md:text-[3.75rem] leading-[1.05] tracking-tight text-text-primary mt-1">
           What-If Calculator
         </h1>
       </div>

@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
-  Info,
   Plus,
   Sparkles,
   Trash2,
@@ -211,7 +210,7 @@ export default function TimetableView({
           <span className="text-xs font-mono text-text-secondary">
             Ordered weekly list (no clock times or timeline)
           </span>
-          <h1 className="font-sans text-3xl md:text-5xl font-bold tracking-tight text-text-primary mt-1">
+          <h1 className="font-page-title text-[3rem] md:text-[3.75rem] leading-[1.05] tracking-tight text-text-primary mt-1">
             Timetable
           </h1>
         </div>
@@ -252,16 +251,6 @@ export default function TimetableView({
             building your weekly timetable.
           </div>
         )}
-
-        {/* Info Banner */}
-        <div className="bg-bg-secondary border border-border-default rounded-lg p-3.5 flex items-start gap-2.5 text-xs text-text-secondary">
-          <Info size={15} className="shrink-0 mt-0.5 text-text-primary" />
-          <span>
-            To change a slot&apos;s subject, use <strong>Safe Delete</strong> and add a
-            new slot. Reordering updates today and future classes while preserving past
-            order.
-          </span>
-        </div>
 
         {/* Weekday Swipe Tabs & Ordered Slot Panels */}
         <SmoothTab

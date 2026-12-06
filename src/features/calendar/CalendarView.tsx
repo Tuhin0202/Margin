@@ -220,7 +220,7 @@ return (
         <span className="text-xs font-mono text-text-secondary">
           {semester.name} • {semester.startDate} → {semester.endDate}
         </span>
-        <h1 className="font-sans text-3xl md:text-5xl font-bold tracking-tight text-text-primary mt-1">
+        <h1 className="font-page-title text-[3rem] md:text-[3.75rem] leading-[1.05] tracking-tight text-text-primary mt-1">
           Calendar
         </h1>
       </div>

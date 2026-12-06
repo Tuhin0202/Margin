@@ -16,7 +16,7 @@ export function SuperscriptPercent({
   }
   return (
     <span
-      className={`${sizeClass} font-display tracking-tight tabular-nums text-text-primary inline-flex items-start leading-none`}
+      className={`${sizeClass} font-page-title tracking-tight tabular-nums text-text-primary inline-flex items-start leading-none`}
     >
       {percentage.toFixed(2)}
       <sup className={`${supClass} font-sans font-normal ml-1 mt-1 text-text-secondary`}>

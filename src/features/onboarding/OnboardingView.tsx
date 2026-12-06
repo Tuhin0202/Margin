@@ -74,7 +74,7 @@ export default function OnboardingView({
   return (
     <div className="max-w-2xl mx-auto w-full py-4 md:py-8 flex flex-col gap-2">
       <div className="px-1 pb-1">
-        <h1 className="font-sans text-3xl md:text-5xl font-bold tracking-tight text-text-primary">
+        <h1 className="font-page-title text-[3rem] md:text-[3.75rem] leading-[1.05] tracking-tight text-text-primary">
           Create Your First Semester
         </h1>
         <p className="text-sm text-text-secondary font-sans leading-relaxed mt-1.5">

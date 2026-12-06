@@ -15,15 +15,6 @@ import {
 import { LocalSemester, LocalSubject } from '../domain/types';
 import { MorphicNavbar } from './ui/MorphicNavbar';
 import { ActionSearchBar, type CommandItem } from './ui/ActionSearchBar';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from './ui/select';
 
 export type NavTab =
   | 'dashboard'
@@ -280,10 +271,13 @@ export default function Sidebar({
               onClick={() => setActiveTab('dashboard')}
               className="flex items-center gap-2.5 shrink-0 cursor-pointer"
             >
-              <span className="w-9 h-9 rounded-full bg-[#86EFAC] border border-border-default flex items-center justify-center font-display text-base text-[#111315]">
-                M
-              </span>
-              <span className="font-display text-lg tracking-tight text-text-primary">
+              <img
+                src="/icons/android-chrome-192x192.png"
+                alt=""
+                aria-hidden="true"
+                className="w-9 h-9 rounded-xl border border-border-default object-cover shrink-0"
+              />
+              <span className="font-page-title text-lg tracking-tight text-text-primary">
                 Margin
               </span>
             </button>
@@ -394,37 +388,16 @@ export default function Sidebar({
         id="mobile-header"
         className="lg:hidden fixed top-0 left-0 w-full z-40 h-14 bg-bg-secondary-surface/95 backdrop-blur-md border-b border-border-default flex justify-between items-center px-3 gap-1"
       >
-        <div className="flex items-center gap-1 min-w-0">
-          <span className="w-7 h-7 rounded-full bg-[#86EFAC] flex items-center justify-center font-sans font-black text-xs text-[#111315] shrink-0">
-            M
-          </span>
-          <span className="font-sans text-base font-extrabold text-text-primary shrink-0">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <img
+            src="/icons/android-chrome-192x192.png"
+            alt=""
+            aria-hidden="true"
+            className="w-7 h-7 rounded-lg border border-border-default object-cover shrink-0"
+          />
+          <span className="font-page-title text-base tracking-tight text-text-primary shrink-0">
             Margin
           </span>
-          {semesters.length > 0 && activeSemester && (
-            <Select
-              value={activeSemester.id}
-              onValueChange={onSelectSemester}
-              items={semesters.map((sem) => ({ label: sem.name, value: sem.id }))}
-            >
-              <SelectTrigger
-                aria-label="Active semester"
-                className="w-auto max-w-[138px] rounded-full bg-bg-secondary border-border-default px-2.5 py-1 text-[11px] font-medium text-text-primary"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent align="start" className="min-w-[180px]">
-                <SelectGroup>
-                  <SelectLabel>Semesters</SelectLabel>
-                  {semesters.map((sem) => (
-                    <SelectItem key={sem.id} value={sem.id}>
-                      {sem.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          )}
         </div>
 
         <div className="flex items-center gap-1 shrink-0">

@@ -294,7 +294,7 @@ export default function SettingsView({
           <span className="text-xs font-mono text-text-secondary">
             Semesters, targets, timezone defaults &amp; backups
           </span>
-          <h1 className="font-sans text-3xl md:text-5xl font-bold tracking-tight text-text-primary mt-1">
+          <h1 className="font-page-title text-[1.875rem] sm:text-[2.5rem] md:text-[3.75rem] leading-[1.05] tracking-tight text-text-primary mt-1">
             Settings
           </h1>
         </div>
