@@ -149,6 +149,44 @@ describe('Margin v1 App flow', () => {
     fireEvent.keyDown(defaultDial, { key: 'ArrowUp' });
     expect(defaultDial).toHaveAttribute('aria-valuenow', '76');
 
+    // Change App Default Timezone via searchable TimezoneSelect and save
+    const appTzTrigger = screen.getByRole('combobox', {
+      name: /App default timezone/i,
+    });
+    fireEvent.click(appTzTrigger);
+    const tzFilter = await screen.findByRole('textbox', {
+      name: /Filter timezones/i,
+    });
+    fireEvent.change(tzFilter, { target: { value: 'Tokyo' } });
+    fireEvent.click(
+      await screen.findByRole('option', { name: /Asia\/Tokyo/i })
+    );
+    expect(appTzTrigger).toHaveTextContent(/Asia\/Tokyo/);
+    fireEvent.click(
+      screen.getByRole('button', { name: /Update Default Timezone/i })
+    );
+    expect(
+      await screen.findByText(
+        /Default timezone for new semesters set to Asia\/Tokyo/i,
+        {},
+        { timeout: 3000 }
+      )
+    ).toBeInTheDocument();
+
+    // Select a real IANA timezone in Active Semester Timezone selector
+    const semTzTrigger = screen.getByRole('combobox', {
+      name: /Semester Timezone/i,
+    });
+    fireEvent.click(semTzTrigger);
+    const semTzFilter = await screen.findByRole('textbox', {
+      name: /Filter timezones/i,
+    });
+    fireEvent.change(semTzFilter, { target: { value: 'New_York' } });
+    fireEvent.click(
+      await screen.findByRole('option', { name: /America\/New_York/i })
+    );
+    expect(semTzTrigger).toHaveTextContent(/America\/New_York/);
+
     // Verify Archive UndoButton enters pending undo window and cancels on click
     const archiveBtn = screen.getByRole('button', { name: 'Archive' });
     fireEvent.click(archiveBtn);
@@ -297,5 +335,5 @@ describe('Margin v1 App flow', () => {
       window.innerWidth = prevWidth;
       fireEvent(window, new Event('resize'));
     }
-  });
+  }, 15000);
 });
