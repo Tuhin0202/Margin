@@ -328,7 +328,7 @@ export function SubjectTile({
         onError(res.message);
         return false;
       }
-      onNotice(`Updated "${res.data.name}".`);
+      onNotice(`Updated "${res.data.name}"`);
       setTimeout(() => setPage('overview'), 360);
       return true;
     });
@@ -341,9 +341,7 @@ export function SubjectTile({
       return;
     }
     setPhase('closed');
-    onNotice(
-      `Moved "${subject.name}" to Trash (${res.data.deactivatedSlotsCount} timetable slot(s) deactivated; history preserved for 90 days).`
-    );
+    onNotice(`Moved "${subject.name}" to Trash`);
   };
 
   const pctColorClass =

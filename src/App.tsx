@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Bell, CheckCircle, WifiOff, X } from 'lucide-react';
+import { Bell, WifiOff, X } from 'lucide-react';
 import Sidebar, { NavTab } from './components/Sidebar';
+import { Toaster, usePromiseToast } from './components/ui/PromiseToast';
 import { useMarginData } from './hooks/useMarginData';
 import { db } from './data/local/db';
 import {
@@ -26,8 +27,8 @@ import NotificationsView from './features/notifications/NotificationsView';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
-  const [errorBanner, setErrorBanner] = useState<string | null>(null);
-  const [noticeBanner, setNoticeBanner] = useState<string | null>(null);
+  const toaster = usePromiseToast();
+  const { notifyError, notifySuccess, clear: clearToasts, show: showToast } = toaster;
   const [reminderBanner, setReminderBanner] = useState<{
     pendingCount: number;
     localDate: string;
@@ -59,11 +60,11 @@ export default function App() {
       await ensureDefaultTimezone(db);
       const lifecycleRes = await syncSemesterLifecycles(db);
       if (!cancelled && !lifecycleRes.ok) {
-        setErrorBanner(lifecycleRes.message);
+        notifyError(lifecycleRes.message);
       }
       const trashRes = await purgeExpiredTrash(db);
       if (!cancelled && !trashRes.ok) {
-        setErrorBanner(trashRes.message);
+        notifyError(trashRes.message);
       }
     })();
 
@@ -77,13 +78,7 @@ export default function App() {
       window.removeEventListener('online', onOnline);
       window.removeEventListener('offline', onOffline);
     };
-  }, []);
-
-  useEffect(() => {
-    if (!noticeBanner) return;
-    const timer = setTimeout(() => setNoticeBanner(null), 5000);
-    return () => clearTimeout(timer);
-  }, [noticeBanner]);
+  }, [notifyError]);
 
   useEffect(() => {
     if (!activeSemester) return;
@@ -124,21 +119,34 @@ export default function App() {
   const handleSelectSemester = async (semesterId: string) => {
     reminderCheckedForSemesterRef.current = null;
     const res = await setActiveSemesterId(semesterId, db);
-    if (!res.ok) setErrorBanner(res.message);
+    if (!res.ok) notifyError(res.message);
   };
 
   const handleExportCsv = async (semesterId: string) => {
     const targetSem = semesters.find((s) => s.id === semesterId);
     if (!targetSem) {
-      setErrorBanner('Semester not found for export.');
+      notifyError('Semester not found for export.');
       return;
     }
-    const [semSubjects, semOccs] = await Promise.all([
-      db.subjects.where('semesterId').equals(semesterId).toArray(),
-      db.occurrences.where('semesterId').equals(semesterId).toArray(),
-    ]);
-    downloadSemesterCsv(targetSem, semSubjects, semOccs);
-    setNoticeBanner(`Exported CSV for "${targetSem.name}" offline.`);
+    await showToast(
+      async (report) => {
+        const [semSubjects, semOccs] = await Promise.all([
+          db.subjects.where('semesterId').equals(semesterId).toArray(),
+          db.occurrences.where('semesterId').equals(semesterId).toArray(),
+        ]);
+        report(semOccs.length);
+        downloadSemesterCsv(targetSem, semSubjects, semOccs);
+        return targetSem.name;
+      },
+      {
+        loading: 'Exporting CSV',
+        success: (name) => ['CSV exported', name],
+        error: (err) => [
+          'Export failed',
+          err instanceof Error ? err.message : 'Unable to export CSV',
+        ],
+      }
+    );
   };
 
   const handleQuickJumpSubject = (subjectId: string) => {
@@ -182,46 +190,6 @@ export default function App() {
           </div>
         )}
 
-        {errorBanner && (
-          <div
-            role="alert"
-            className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start justify-between gap-2 text-xs text-red-800 dark:bg-red-950/50 dark:border-red-500/35 dark:text-red-200"
-          >
-            <div className="flex items-start gap-2.5">
-              <AlertTriangle size={16} className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-              <span>{errorBanner}</span>
-            </div>
-            <button
-              type="button"
-              aria-label="Dismiss error"
-              onClick={() => setErrorBanner(null)}
-              className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-200 cursor-pointer"
-            >
-              <X size={15} />
-            </button>
-          </div>
-        )}
-
-        {noticeBanner && (
-          <div
-            role="status"
-            className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-start justify-between gap-2 text-xs text-emerald-900 dark:bg-emerald-950/50 dark:border-emerald-500/35 dark:text-emerald-200"
-          >
-            <div className="flex items-center gap-2">
-              <CheckCircle size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>{noticeBanner}</span>
-            </div>
-            <button
-              type="button"
-              aria-label="Dismiss notice"
-              onClick={() => setNoticeBanner(null)}
-              className="text-emerald-700 hover:text-emerald-950 dark:text-emerald-400 dark:hover:text-emerald-200 cursor-pointer"
-            >
-              <X size={15} />
-            </button>
-          </div>
-        )}
-
         {reminderBanner && activeSemester && (
           <div className="bg-bg-secondary-surface border border-amber-300 dark:border-amber-500/40 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
             <div className="flex items-start gap-2.5 text-amber-900 dark:text-amber-200">
@@ -258,8 +226,8 @@ export default function App() {
         {activeTab === 'profile' ? (
           <ProfileView
             studentName={studentName}
-            onError={setErrorBanner}
-            onNotice={setNoticeBanner}
+            onError={notifyError}
+            onNotice={notifySuccess}
           />
         ) : activeTab === 'notifications' ? (
           <NotificationsView
@@ -273,8 +241,8 @@ export default function App() {
             trashedSubjects={trashedSubjects}
             trashedSemesters={trashedSemesters}
             allSemesters={semesters}
-            onError={setErrorBanner}
-            onNotice={setNoticeBanner}
+            onError={notifyError}
+            onNotice={notifySuccess}
           />
         ) : activeTab === 'settings' && semesters.length > 0 ? (
           <SettingsView
@@ -287,17 +255,17 @@ export default function App() {
             onResetAllData={() => {
               reminderCheckedForSemesterRef.current = null;
               setReminderBanner(null);
-              setErrorBanner(null);
+              clearToasts();
               setActiveTab('dashboard');
-              setNoticeBanner('All local data erased.');
+              notifySuccess('All data erased');
             }}
-            onError={setErrorBanner}
-            onNotice={setNoticeBanner}
+            onError={notifyError}
+            onNotice={notifySuccess}
           />
         ) : !activeSemester ? (
           <OnboardingView
             defaultTimezone={defaultTimezone}
-            onError={setErrorBanner}
+            onError={notifyError}
           />
         ) : (
           <>
@@ -309,8 +277,8 @@ export default function App() {
                 occurrences={occurrences}
                 onSelectSemester={handleSelectSemester}
                 onNavigate={setActiveTab}
-                onError={setErrorBanner}
-                onNotice={setNoticeBanner}
+                onError={notifyError}
+                onNotice={notifySuccess}
               />
             )}
 
@@ -321,8 +289,8 @@ export default function App() {
                 occurrences={occurrences}
                 attendanceHistory={attendanceHistory}
                 requestedDate={requestedDate}
-                onError={setErrorBanner}
-                onNotice={setNoticeBanner}
+                onError={notifyError}
+                onNotice={notifySuccess}
               />
             )}
 
@@ -333,8 +301,8 @@ export default function App() {
                 occurrences={occurrences}
                 attendanceHistory={attendanceHistory}
                 requestedSubjectId={requestedSubjectId}
-                onError={setErrorBanner}
-                onNotice={setNoticeBanner}
+                onError={notifyError}
+                onNotice={notifySuccess}
               />
             )}
 
@@ -343,8 +311,8 @@ export default function App() {
                 semester={activeSemester}
                 subjects={subjects}
                 slots={recurringSlots}
-                onError={setErrorBanner}
-                onNotice={setNoticeBanner}
+                onError={notifyError}
+                onNotice={notifySuccess}
               />
             )}
 
@@ -358,6 +326,7 @@ export default function App() {
           </>
         )}
       </main>
+      <Toaster toaster={toaster} />
     </div>
   );
 }

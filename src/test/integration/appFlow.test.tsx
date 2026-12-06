@@ -167,7 +167,7 @@ describe('Margin v1 App flow', () => {
     );
     expect(
       await screen.findByText(
-        /Default timezone for new semesters set to Asia\/Tokyo/i,
+        /Default timezone set to Asia\/Tokyo/i,
         {},
         { timeout: 3000 }
       )
@@ -197,7 +197,7 @@ describe('Margin v1 App flow', () => {
     expect(archiveBtn).toHaveAttribute('data-phase', 'pending');
     fireEvent.click(archiveBtn);
     expect(archiveBtn).toHaveAttribute('data-phase', 'idle');
-    expect(await screen.findByText('Archive cancelled.')).toBeInTheDocument();
+    expect(await screen.findByText('Archive cancelled')).toBeInTheDocument();
 
     // Verify Trash Semester opens an in-app themed Modal instead of window.confirm
     fireEvent.click(screen.getByRole('button', { name: /Trash semester/i }));

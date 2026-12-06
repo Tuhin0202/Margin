@@ -98,7 +98,7 @@ export default function SubjectsView({
         return false;
       }
 
-      onNotice(`Added subject "${res.data.name}".`);
+      onNotice(`Added "${res.data.name}"`);
       setTimeout(() => {
         resetAddForm();
         setIsAddOpen(false);

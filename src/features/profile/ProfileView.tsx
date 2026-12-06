@@ -31,7 +31,7 @@ export default function ProfileView({
         onError(res.message);
         return false;
       }
-      onNotice('Profile name updated.');
+      onNotice('Profile updated');
       return true;
     });
   };

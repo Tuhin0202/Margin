@@ -47,9 +47,7 @@ export default function TrashView({
       onError(res.message);
       throw new Error(res.message);
     }
-    onNotice(
-      `Restored "${sub.name}" and its attendance history. Old recurring timetable slots were not restored.`
-    );
+    onNotice(`Restored "${sub.name}"`);
   };
 
   const handleRestoreSemester = async (sem: LocalSemester) => {
@@ -58,7 +56,7 @@ export default function TrashView({
       onError(res.message);
       throw new Error(res.message);
     }
-    onNotice(`Restored semester "${sem.name}" (${res.data.status}).`);
+    onNotice(`Restored "${sem.name}"`);
   };
 
   const handlePermanentDelete = async (e: React.FormEvent) => {
@@ -76,9 +74,7 @@ export default function TrashView({
         return false;
       }
 
-      onNotice(
-        `Permanently deleted ${confirmTarget.kind} "${confirmTarget.item.name}".`
-      );
+      onNotice(`Deleted "${confirmTarget.item.name}" permanently`);
       setTimeout(() => {
         setConfirmTarget(null);
         setConfirmedChecked(false);

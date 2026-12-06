@@ -169,7 +169,7 @@ export default function DashboardView({
         onError(res.message);
         return false;
       }
-      onNotice(`Added Extra class for today (${todayLocal}).`);
+      onNotice(`Added extra class (${todayLocal})`);
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
       closeTimerRef.current = setTimeout(() => setIsExtraOpen(false), 360);
       return true;
@@ -458,16 +458,16 @@ export default function DashboardView({
             secondaryAction={
               subjects.length > 0
                 ? {
-                    label: 'Log extra class',
-                    icon: <Sparkles size={13} />,
-                    onClick: () => {
-                      extraAction.reset();
-                      setExtraSubjectId(subjects[0]?.id ?? '');
-                      setExtraStatus('Pending');
-                      setShowExtraDetails(false);
-                      setIsExtraOpen(true);
-                    },
-                  }
+                  label: 'Log extra class',
+                  icon: <Sparkles size={13} />,
+                  onClick: () => {
+                    extraAction.reset();
+                    setExtraSubjectId(subjects[0]?.id ?? '');
+                    setExtraStatus('Pending');
+                    setShowExtraDetails(false);
+                    setIsExtraOpen(true);
+                  },
+                }
                 : undefined
             }
           />

@@ -192,7 +192,7 @@ export default function CalendarView({
       onError(res.message);
       return;
     }
-    onNotice('Deleted Extra class.');
+    onNotice('Extra class deleted');
   };
 
   const handleAddExtra = async (e: React.FormEvent) => {
@@ -209,7 +209,7 @@ export default function CalendarView({
         onError(res.message);
         return false;
       }
-      onNotice(`Added Extra class for today (${todayLocal}).`);
+      onNotice(`Added extra class (${todayLocal})`);
       setTimeout(() => setIsExtraOpen(false), 360);
       return true;
     });
@@ -413,19 +413,19 @@ export default function CalendarView({
           </div>
 
           {selectedOccurrences.length === 0 ? (
-          <EmptyState
-            surface="embedded"
-            compact
-            icon={<CalendarDays size={15} />}
-            title={`No class occurrences scheduled on ${selectedDate}`}
-            description={
-              selectedDate !== todayLocal
-                ? `One-time Extra classes can only be added for today (${todayLocal}).`
-                : 'No recurring or extra classes scheduled for today yet.'
-            }
-            primaryAction={
-              selectedDate === todayLocal && subjects.length > 0
-                ? {
+            <EmptyState
+              surface="embedded"
+              compact
+              icon={<CalendarDays size={15} />}
+              title={`No class occurrences scheduled on ${selectedDate}`}
+              description={
+                selectedDate !== todayLocal
+                  ? `One-time Extra classes can only be added for today (${todayLocal}).`
+                  : 'No recurring or extra classes scheduled for today yet.'
+              }
+              primaryAction={
+                selectedDate === todayLocal && subjects.length > 0
+                  ? {
                     label: 'Log extra class today',
                     icon: <Sparkles size={13} />,
                     onClick: () => {
@@ -436,9 +436,9 @@ export default function CalendarView({
                       setIsExtraOpen(true);
                     },
                   }
-                : undefined
-            }
-          />
+                  : undefined
+              }
+            />
           ) : (
             <div className="flex flex-col gap-2">
               {selectedOccurrences.map((occ, idx) => (

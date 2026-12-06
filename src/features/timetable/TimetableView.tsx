@@ -132,13 +132,8 @@ export default function TimetableView({
         return false;
       }
       const subName = subjectMap.get(slotSubjectId)?.name ?? 'Subject';
-      const startLabel =
-        slotStartFrom === 'today' && todayLocal > semester.startDate
-          ? todayLocal
-          : semester.startDate;
-      onNotice(
-        `Added "${subName}" to ${WEEKDAYS.find((w) => w.id === selectedWeekday)?.full}. Generated ${res.data.generatedCount} Pending occurrence(s) from ${startLabel} (tagged Added).`
-      );
+      const dayName = WEEKDAYS.find((w) => w.id === selectedWeekday)?.full ?? '';
+      onNotice(`Added "${subName}" to ${dayName}`);
       setTimeout(() => setIsAddSlotOpen(false), 360);
       return true;
     });
@@ -165,9 +160,7 @@ export default function TimetableView({
       onError(res.message);
       return;
     }
-    onNotice(
-      `Updated order for today & future occurrences (${res.data.updatedOccurrences} updated). Historical dates kept their original order.`
-    );
+    onNotice('Timetable order updated');
   };
 
   const handleConfirmSafeDelete = async () => {
@@ -177,9 +170,7 @@ export default function TimetableView({
       onError(res.message);
       throw new Error(res.message);
     }
-    onNotice(
-      `Safe Delete complete: ${res.data.removedFuture} unmarked/future class(es) removed, ${res.data.retainedHistory} marked class(es) preserved and tagged Deleted.`
-    );
+    onNotice('Timetable slot deleted');
     setTimeout(() => setSafeDeleteTarget(null), 360);
   };
 
@@ -197,9 +188,7 @@ export default function TimetableView({
         onError(res.message);
         return false;
       }
-      onNotice(
-        `Added one-time Extra class for today (${todayLocal}), tagged Extra.`
-      );
+      onNotice(`Added extra class (${todayLocal})`);
       setTimeout(() => setIsExtraOpen(false), 360);
       return true;
     });
@@ -277,10 +266,10 @@ export default function TimetableView({
                       primaryAction={
                         subjects.length > 0
                           ? {
-                              label: `Schedule ${day.full}`,
-                              icon: <Plus size={14} />,
-                              onClick: handleOpenAddSlot,
-                            }
+                            label: `Schedule ${day.full}`,
+                            icon: <Plus size={14} />,
+                            onClick: handleOpenAddSlot,
+                          }
                           : undefined
                       }
                     />
@@ -426,8 +415,8 @@ export default function TimetableView({
                   aria-checked={slotStartFrom === 'today'}
                   onClick={() => setSlotStartFrom('today')}
                   className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${slotStartFrom === 'today'
-                      ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
-                      : 'bg-bg-secondary text-text-primary border-border-default hover:border-border-heavy'
+                    ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
+                    : 'bg-bg-secondary text-text-primary border-border-default hover:border-border-heavy'
                     }`}
                 >
                   <div className="font-sans font-semibold text-xs">
@@ -446,8 +435,8 @@ export default function TimetableView({
                   aria-checked={slotStartFrom === 'semester_start'}
                   onClick={() => setSlotStartFrom('semester_start')}
                   className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${slotStartFrom === 'semester_start'
-                      ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
-                      : 'bg-bg-secondary text-text-primary border-border-default hover:border-border-heavy'
+                    ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
+                    : 'bg-bg-secondary text-text-primary border-border-default hover:border-border-heavy'
                     }`}
                 >
                   <div className="font-sans font-semibold text-xs">
@@ -455,8 +444,8 @@ export default function TimetableView({
                   </div>
                   <div
                     className={`text-[11px] mt-0.5 ${slotStartFrom === 'semester_start'
-                        ? 'text-zinc-300 dark:text-zinc-600'
-                        : 'text-text-secondary'
+                      ? 'text-zinc-300 dark:text-zinc-600'
+                      : 'text-text-secondary'
                       }`}
                   >
                     Includes earlier dates as Pending
