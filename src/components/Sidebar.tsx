@@ -47,12 +47,12 @@ const PRIMARY_NAV: {
   label: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
 }[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'calendar', label: 'Calendar', icon: Calendar },
-  { id: 'subjects', label: 'Subjects', icon: BookOpen },
-  { id: 'timetable', label: 'Timetable', icon: CalendarDays },
-  { id: 'what-if', label: 'What-If', icon: Calculator },
-];
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'calendar', label: 'Calendar', icon: Calendar },
+    { id: 'subjects', label: 'Subjects', icon: BookOpen },
+    { id: 'timetable', label: 'Timetable', icon: CalendarDays },
+    { id: 'what-if', label: 'What-If', icon: Calculator },
+  ];
 
 export default function Sidebar({
   activeTab,
@@ -315,11 +315,10 @@ export default function Sidebar({
               aria-label="Notifications"
               title="Notifications"
               onClick={() => setActiveTab('notifications')}
-              className={`relative p-2 rounded-full transition-colors cursor-pointer ${
-                activeTab === 'notifications'
+              className={`relative p-2 rounded-full transition-colors cursor-pointer ${activeTab === 'notifications'
                   ? 'text-[#111315] bg-bg-secondary dark:text-white'
                   : 'text-text-secondary hover:text-text-primary'
-              }`}
+                }`}
             >
               <Bell size={17} />
               {notificationCount > 0 && (
@@ -334,11 +333,10 @@ export default function Sidebar({
               aria-label="Trash"
               title="Trash"
               onClick={() => setActiveTab('trash')}
-              className={`relative p-2 rounded-full transition-colors cursor-pointer ${
-                activeTab === 'trash'
+              className={`relative p-2 rounded-full transition-colors cursor-pointer ${activeTab === 'trash'
                   ? 'text-[#111315] bg-bg-secondary dark:text-white'
                   : 'text-text-secondary hover:text-text-primary'
-              }`}
+                }`}
             >
               <Trash2 size={17} />
               {trashCount > 0 && (
@@ -355,11 +353,10 @@ export default function Sidebar({
               aria-label="Settings"
               title="Settings"
               onClick={() => setActiveTab('settings')}
-              className={`p-2 rounded-full transition-colors cursor-pointer ${
-                activeTab === 'settings'
+              className={`p-2 rounded-full transition-colors cursor-pointer ${activeTab === 'settings'
                   ? 'text-[#111315] bg-bg-secondary dark:text-white'
                   : 'text-text-secondary hover:text-text-primary'
-              }`}
+                }`}
             >
               <Settings size={17} />
             </button>
@@ -371,11 +368,10 @@ export default function Sidebar({
               aria-label="Profile"
               title={studentName}
               onClick={() => setActiveTab('profile')}
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'profile'
+              className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all cursor-pointer ${activeTab === 'profile'
                   ? 'bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] ring-2 ring-[#86EFAC]'
                   : 'bg-[#86EFAC]/70 text-[#111315] hover:bg-[#86EFAC] dark:bg-[#4ADE80]/80 dark:hover:bg-[#4ADE80]'
-              }`}
+                }`}
             >
               {studentInitial}
             </button>
@@ -386,7 +382,7 @@ export default function Sidebar({
       {/* Mobile Top Header */}
       <header
         id="mobile-header"
-        className="lg:hidden fixed top-0 left-0 w-full z-40 h-14 bg-bg-secondary-surface/95 backdrop-blur-md border-b border-border-default flex justify-between items-center px-3 gap-1"
+        className="lg:hidden fixed top-0 left-0 w-full z-40 h-14 bg-bg-secondary-surface border-b border-border-default flex justify-between items-center px-3 gap-1"
       >
         <div className="flex items-center gap-1.5 min-w-0">
           <img
@@ -405,11 +401,10 @@ export default function Sidebar({
             type="button"
             aria-label="Notifications"
             onClick={() => setActiveTab('notifications')}
-            className={`relative p-2 rounded-full transition-colors cursor-pointer ${
-              activeTab === 'notifications'
+            className={`relative p-2 rounded-full transition-colors cursor-pointer ${activeTab === 'notifications'
                 ? 'bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315]'
                 : 'text-text-secondary hover:text-text-primary'
-            }`}
+              }`}
           >
             <Bell size={16} />
             {notificationCount > 0 && (
@@ -420,11 +415,10 @@ export default function Sidebar({
             type="button"
             aria-label="Trash"
             onClick={() => setActiveTab('trash')}
-            className={`relative p-2 rounded-full transition-colors cursor-pointer ${
-              activeTab === 'trash'
+            className={`relative p-2 rounded-full transition-colors cursor-pointer ${activeTab === 'trash'
                 ? 'bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315]'
                 : 'text-text-secondary hover:text-text-primary'
-            }`}
+              }`}
           >
             <Trash2 size={16} />
             {trashCount > 0 && (
@@ -435,11 +429,10 @@ export default function Sidebar({
             type="button"
             aria-label="Settings"
             onClick={() => setActiveTab('settings')}
-            className={`p-2 rounded-full transition-colors cursor-pointer ${
-              activeTab === 'settings'
+            className={`p-2 rounded-full transition-colors cursor-pointer ${activeTab === 'settings'
                 ? 'bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315]'
                 : 'text-text-secondary hover:text-text-primary'
-            }`}
+              }`}
           >
             <Settings size={16} />
           </button>
@@ -447,11 +440,10 @@ export default function Sidebar({
             type="button"
             aria-label="Profile"
             onClick={() => setActiveTab('profile')}
-            className={`p-2 rounded-full transition-colors cursor-pointer ${
-              activeTab === 'profile'
+            className={`p-2 rounded-full transition-colors cursor-pointer ${activeTab === 'profile'
                 ? 'bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315]'
                 : 'text-text-secondary hover:text-text-primary'
-            }`}
+              }`}
           >
             <User size={16} />
           </button>
@@ -462,7 +454,7 @@ export default function Sidebar({
       <nav
         id="mobile-nav"
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 w-full flex justify-around items-center px-1 bg-bg-secondary-surface/95 backdrop-blur-md border-t border-border-default h-16 z-50 pb-safe"
+        className="lg:hidden fixed bottom-0 left-0 w-full flex justify-around items-center px-1 bg-bg-secondary-surface border-t border-border-default h-16 z-50 pb-safe"
       >
         {PRIMARY_NAV.map((item) => {
           const Icon = item.icon;
@@ -473,11 +465,10 @@ export default function Sidebar({
               type="button"
               id={`mobile-nav-${item.id}`}
               onClick={() => setActiveTab(item.id)}
-              className={`flex flex-col items-center justify-center py-1 flex-1 transition-all cursor-pointer ${
-                isActive
+              className={`flex flex-col items-center justify-center py-1 flex-1 transition-all cursor-pointer ${isActive
                   ? 'text-text-primary font-semibold'
                   : 'text-text-tertiary'
-              }`}
+                }`}
             >
               <Icon size={17} />
               <span className="text-[10px] mt-1 font-sans">{item.label}</span>

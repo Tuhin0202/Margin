@@ -325,7 +325,7 @@ export function SmoothDrawer({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={() => onOpenChange(false)}
-            className="fixed inset-0 bg-[#111315]/40 backdrop-blur-xs"
+            className="fixed inset-0 bg-[#111315]/45"
           />
 
           {/* Bottom Sheet */}

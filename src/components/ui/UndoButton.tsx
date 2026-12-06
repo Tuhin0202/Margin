@@ -268,10 +268,10 @@ export default function UndoButton({
         >
           <AnimatePresence initial={false} mode="popLayout">
             <motion.span
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              animate={{ opacity: 1, y: 0 }}
               className="inline-flex items-center gap-1.5"
-              exit={{ opacity: 0, y: -8, filter: 'blur(2px)' }}
-              initial={{ opacity: 0, y: 8, filter: 'blur(2px)' }}
+              exit={{ opacity: 0, y: -8 }}
+              initial={{ opacity: 0, y: 8 }}
               key={phase}
               transition={swap}
             >

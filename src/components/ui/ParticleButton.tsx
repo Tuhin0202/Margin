@@ -198,10 +198,10 @@ function Burst({
     try {
       ctx =
         typeof canvas?.getContext === 'function' &&
-        !(
-          typeof navigator !== 'undefined' &&
-          navigator.userAgent?.includes('jsdom')
-        )
+          !(
+            typeof navigator !== 'undefined' &&
+            navigator.userAgent?.includes('jsdom')
+          )
           ? canvas.getContext('2d')
           : null;
     } catch {
@@ -588,11 +588,11 @@ export default function ParticleButton({
         >
           <AnimatePresence initial={false} mode="popLayout">
             <motion.span
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              animate={{ opacity: 1, y: 0 }}
               className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap"
               data-label={status}
-              exit={{ opacity: 0, y: -8, filter: 'blur(2px)' }}
-              initial={{ opacity: 0, y: 8, filter: 'blur(2px)' }}
+              exit={{ opacity: 0, y: -8 }}
+              initial={{ opacity: 0, y: 8 }}
               key={status}
               transition={LABEL_TRANSITION}
             >

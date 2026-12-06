@@ -33,11 +33,10 @@ const MORPH = { type: 'spring', stiffness: 380, damping: 34 } as const;
 const DEFAULT_TILE = 'linear-gradient(135deg, #22c55e, #16a34a)';
 
 const REVEAL = {
-  hidden: { opacity: 0, y: 6, filter: 'blur(2px)' },
+  hidden: { opacity: 0, y: 6 },
   shown: {
     opacity: 1,
     y: 0,
-    filter: 'blur(0px)',
     transition: { duration: 0.28, ease: EASE_OUT },
   },
 };

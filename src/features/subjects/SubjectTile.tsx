@@ -424,10 +424,10 @@ export function SubjectTile({
           )}
           style={{ width: panelWidth }}
         >
-          {/* Border + Fill clipped shadow wrapper */}
+          {/* Border + Fill clipped wrapper */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 [filter:drop-shadow(0_16px_32px_rgb(17_19_21/0.12))_drop-shadow(0_2px_6px_rgb(17_19_21/0.05))]"
+            className="absolute inset-0"
           >
             <motion.div
               className="absolute inset-0 bg-black/15 dark:bg-white/15"

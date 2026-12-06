@@ -500,13 +500,11 @@ const rollVariants: Variants = {
   enter: (offset: number) => ({
     opacity: 0,
     transform: `translateY(${offset}px)`,
-    filter: offset === 0 ? 'blur(0px)' : 'blur(2px)',
   }),
-  center: { opacity: 1, transform: 'translateY(0px)', filter: 'blur(0px)' },
+  center: { opacity: 1, transform: 'translateY(0px)' },
   exit: (offset: number) => ({
     opacity: 0,
     transform: `translateY(${-offset}px)`,
-    filter: offset === 0 ? 'blur(0px)' : 'blur(2px)',
   }),
 };
 

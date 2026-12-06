@@ -410,83 +410,83 @@ function ToastItem({
           <div className="relative min-w-0 flex-1">
             <AnimatePresence initial={false} mode="popLayout">
               <motion.div
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: -6, filter: 'blur(2px)' }}
-                initial={{ opacity: 0, y: 6, filter: 'blur(2px)' }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                initial={{ opacity: 0, y: 6 }}
                 key={`${toast.title}-${toast.status}`}
                 transition={{ duration: 0.22, ease: EASE_OUT }}
               >
-                  <p className="truncate font-medium text-[13.5px] leading-snug text-text-primary">
-                    {toast.title}
+                <p className="truncate font-medium text-[13.5px] leading-snug text-text-primary">
+                  {toast.title}
+                </p>
+                {(toast.body || (counted && count)) && (
+                  <p className="truncate text-[12px] text-text-secondary tabular-nums">
+                    {counted && count ? (
+                      <Counted count={count} work={work} />
+                    ) : (
+                      toast.body
+                    )}
                   </p>
-                  {(toast.body || (counted && count)) && (
-                      <p className="truncate text-[12px] text-text-secondary tabular-nums">
-                        {counted && count ? (
-                          <Counted count={count} work={work} />
-                        ) : (
-                          toast.body
-                        )}
-                      </p>
                 )}
-                    </motion.div>
+              </motion.div>
             </AnimatePresence>
-              </div>
+          </div>
 
-              <AnimatePresence initial={false} mode="popLayout">
-                {toast.status === 'error' && canRetry && (
-                  <ActionButton key="retry" onClick={onRetry}>
-                    Retry
-                  </ActionButton>
-                )}
-                {settled && canUndo && (
-                  <ActionButton key="undo" onClick={onUndo}>
-                    <svg
-                      aria-hidden="true"
-                      className="-ml-0.5 size-4 -rotate-90"
-                      viewBox="0 0 16 16"
-                    >
-                      <circle
-                        className="fill-none stroke-border-heavy"
-                        cx={8}
-                        cy={8}
-                        r={6}
-                        strokeWidth={2}
-                      />
-                      <motion.circle
-                        className="fill-none stroke-text-primary"
-                        cx={8}
-                        cy={8}
-                        r={6}
-                        strokeLinecap="round"
-                        strokeWidth={2}
-                        style={{ pathLength: life }}
-                      />
-                    </svg>
-                    Undo
-                  </ActionButton>
-                )}
-              </AnimatePresence>
-              <button
-                aria-label={toast.status === 'error' ? 'Dismiss error' : 'Dismiss'}
-                className="flex size-7 shrink-0 items-center justify-center rounded-full text-text-tertiary outline-none transition-[opacity,color] duration-150 hover:text-text-primary focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-border-heavy [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 cursor-pointer"
-                onClick={onDismiss}
-                type="button"
-              >
-                <X aria-hidden="true" className="size-3.5" />
-              </button>
-            </motion.div>
-
-            <AnimatePresence>
-              {counted && (
-                <motion.span
+          <AnimatePresence initial={false} mode="popLayout">
+            {toast.status === 'error' && canRetry && (
+              <ActionButton key="retry" onClick={onRetry}>
+                Retry
+              </ActionButton>
+            )}
+            {settled && canUndo && (
+              <ActionButton key="undo" onClick={onUndo}>
+                <svg
                   aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-[2px] origin-left bg-text-primary"
-                  exit={{ opacity: 0, transition: { duration: 0.3 } }}
-                  style={{ scaleX: work }}
-                />
-              )}
-            </AnimatePresence>
+                  className="-ml-0.5 size-4 -rotate-90"
+                  viewBox="0 0 16 16"
+                >
+                  <circle
+                    className="fill-none stroke-border-heavy"
+                    cx={8}
+                    cy={8}
+                    r={6}
+                    strokeWidth={2}
+                  />
+                  <motion.circle
+                    className="fill-none stroke-text-primary"
+                    cx={8}
+                    cy={8}
+                    r={6}
+                    strokeLinecap="round"
+                    strokeWidth={2}
+                    style={{ pathLength: life }}
+                  />
+                </svg>
+                Undo
+              </ActionButton>
+            )}
+          </AnimatePresence>
+          <button
+            aria-label={toast.status === 'error' ? 'Dismiss error' : 'Dismiss'}
+            className="flex size-7 shrink-0 items-center justify-center rounded-full text-text-tertiary outline-none transition-[opacity,color] duration-150 hover:text-text-primary focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-border-heavy [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 cursor-pointer"
+            onClick={onDismiss}
+            type="button"
+          >
+            <X aria-hidden="true" className="size-3.5" />
+          </button>
         </motion.div>
+
+        <AnimatePresence>
+          {counted && (
+            <motion.span
+              aria-hidden="true"
+              className="absolute inset-x-0 bottom-0 h-[2px] origin-left bg-text-primary"
+              exit={{ opacity: 0, transition: { duration: 0.3 } }}
+              style={{ scaleX: work }}
+            />
+          )}
+        </AnimatePresence>
+      </motion.div>
     </motion.li>
   );
 }
@@ -515,10 +515,10 @@ function ActionButton({
 }) {
   return (
     <motion.button
-      animate={{ opacity: 1, filter: 'blur(0px)' }}
+      animate={{ opacity: 1 }}
       className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-bg-secondary px-3 font-medium text-[12px] text-text-primary outline-none transition-colors duration-150 hover:bg-bg-tertiary focus-visible:ring-2 focus-visible:ring-border-heavy cursor-pointer"
-      exit={{ opacity: 0, filter: 'blur(2px)', transition: { duration: 0.12 } }}
-      initial={{ opacity: 0, filter: 'blur(2px)' }}
+      exit={{ opacity: 0, transition: { duration: 0.12 } }}
+      initial={{ opacity: 0 }}
       onClick={onClick}
       transition={{ duration: 0.2, delay: 0.1, ease: EASE_OUT }}
       type="button"
