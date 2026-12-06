@@ -94,3 +94,32 @@ export async function setStudentName(
   }
   return setSetting(SETTING_KEYS.STUDENT_NAME, trimmed, database);
 }
+
+/**
+ * Permanently erases all local semesters, subjects, timetable slots, occurrences,
+ * attendance history, and settings from IndexedDB in a single atomic transaction.
+ */
+export async function resetAllLocalData(
+  database: MarginDB = defaultDb
+): Promise<TxResult<void>> {
+  return runLocalTx(
+    database,
+    'rw',
+    [
+      database.semesters,
+      database.subjects,
+      database.recurringSlots,
+      database.occurrences,
+      database.attendanceHistory,
+      database.settings,
+    ],
+    async () => {
+      await database.semesters.clear();
+      await database.subjects.clear();
+      await database.recurringSlots.clear();
+      await database.occurrences.clear();
+      await database.attendanceHistory.clear();
+      await database.settings.clear();
+    }
+  );
+}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AlertTriangle,
   HardDrive,
   Plus,
   Sparkles,
@@ -15,13 +16,18 @@ import {
   softDeleteSemester,
   updateSemesterWithReconciliation,
 } from '../../data/local/repositories/semesterRepo';
-import { updateDefaultTimezone } from '../../data/local/repositories/settingsRepo';
+import {
+  resetAllLocalData,
+  updateDefaultTimezone,
+} from '../../data/local/repositories/settingsRepo';
 import {
   evaluateSemesterLifecycle,
   getSemesterPresets,
 } from '../../domain/semester/lifecycle';
 import { loadSampleSemester } from '../../services/sample/loadSampleSemester';
 import { Modal } from '../../components/ui/Modal';
+import { SmoothDrawer } from '../../components/ui/SmoothDrawer';
+import { HoldToDeleteButton } from '../../components/ui/HoldToDeleteButton';
 import DetentDial from '../../components/ui/DetentDial';
 import ParticleButton, {
   useParticleAction,
@@ -34,8 +40,10 @@ interface SettingsViewProps {
   semesters: LocalSemester[];
   activeSemester: LocalSemester | null;
   defaultTimezone: string;
+  studentName?: string;
   onSelectSemester: (id: string) => void;
   onExportCsv: (semesterId: string) => void;
+  onResetAllData?: () => void;
   onError: (msg: string) => void;
   onNotice: (msg: string) => void;
 }
@@ -44,8 +52,10 @@ export default function SettingsView({
   semesters,
   activeSemester,
   defaultTimezone,
+  studentName = 'Student',
   onSelectSemester,
   onExportCsv,
+  onResetAllData,
   onError,
   onNotice,
 }: SettingsViewProps) {
@@ -85,6 +95,9 @@ export default function SettingsView({
   const [dupStart, setDupStart] = useState(presets[1].startDate);
   const [dupEnd, setDupEnd] = useState(presets[1].endDate);
   const [dupTz, setDupTz] = useState(defaultTimezone);
+
+  const [isResetOpen, setIsResetOpen] = useState(false);
+  const [resetConfirmName, setResetConfirmName] = useState('');
 
   const [reconcilePreview, setReconcilePreview] = useState<{
     added: number;
@@ -283,6 +296,25 @@ export default function SettingsView({
     });
   };
 
+  const expectedResetName = studentName.trim() || 'Student';
+  const isResetNameMatched =
+    resetConfirmName.trim().toLowerCase() === expectedResetName.toLowerCase();
+
+  const handleResetAllData = async () => {
+    const res = await resetAllLocalData();
+    if (!res.ok) {
+      onError(res.message);
+      throw new Error(res.message);
+    }
+    setIsResetOpen(false);
+    setResetConfirmName('');
+    if (onResetAllData) {
+      onResetAllData();
+    } else {
+      onNotice('All local data erased.');
+    }
+  };
+
   const lifecycle = activeSemester
     ? evaluateSemesterLifecycle(activeSemester)
     : null;
@@ -337,8 +369,8 @@ export default function SettingsView({
                 type="button"
                 onClick={() => onSelectSemester(sem.id)}
                 className={`p-4 rounded-lg border text-left transition-all cursor-pointer ${isSelected
-                    ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
-                    : 'bg-bg-secondary border-border-default text-text-primary hover:border-border-heavy'
+                  ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
+                  : 'bg-bg-secondary border-border-default text-text-primary hover:border-border-heavy'
                   }`}
               >
                 <div className="flex items-center justify-between gap-1">
@@ -347,10 +379,10 @@ export default function SettingsView({
                   </span>
                   <span
                     className={`text-[11px] font-mono font-semibold uppercase tracking-wider ${isSelected
-                        ? 'text-zinc-200 dark:text-zinc-600'
-                        : sem.status === 'archived'
-                          ? 'text-text-secondary'
-                          : 'text-emerald-700 dark:text-emerald-400'
+                      ? 'text-zinc-200 dark:text-zinc-600'
+                      : sem.status === 'archived'
+                        ? 'text-text-secondary'
+                        : 'text-emerald-700 dark:text-emerald-400'
                       }`}
                   >
                     {sem.status}
@@ -691,6 +723,28 @@ export default function SettingsView({
             <Sparkles size={13} />
             Load Sample Semester
           </ParticleButton>
+
+          <div className="pt-3 mt-1 border-t border-border-default flex items-center justify-between gap-3 flex-wrap">
+            <div>
+              <div className="text-xs font-semibold text-text-primary">
+                Reset All Data
+              </div>
+              <div className="text-[11px] text-text-secondary">
+                Erase all semesters, subjects, timetable slots, and attendance history.
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setResetConfirmName('');
+                setIsResetOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-red-200 bg-red-50/70 text-red-700 hover:bg-red-100/80 dark:border-red-500/35 dark:bg-red-950/35 dark:text-red-300 dark:hover:bg-red-950/60 text-xs font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              <Trash2 size={13} />
+              Reset All Data
+            </button>
+          </div>
         </section>
       </div>
 
@@ -722,87 +776,87 @@ export default function SettingsView({
             ))}
           </div>
           <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="create-sem-name"
-                className="text-[11px] font-mono uppercase text-text-secondary"
-              >
-                Name
-              </label>
-              <input
-                id="create-sem-name"
-                type="text"
-                required
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm text-text-primary"
-              />
+            <label
+              htmlFor="create-sem-name"
+              className="text-[11px] font-mono uppercase text-text-secondary"
+            >
+              Name
+            </label>
+            <input
+              id="create-sem-name"
+              type="text"
+              required
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm text-text-primary"
+            />
           </div>
           <div className="grid grid-cols-2 gap-1">
             <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="create-sem-start"
-                  className="text-[11px] font-mono uppercase text-text-secondary"
-                >
-                  Start Date
-                </label>
-                <input
-                  id="create-sem-start"
-                  type="date"
-                  required
-                  value={newStart}
-                  onChange={(e) => setNewStart(e.target.value)}
-                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
-                />
+              <label
+                htmlFor="create-sem-start"
+                className="text-[11px] font-mono uppercase text-text-secondary"
+              >
+                Start Date
+              </label>
+              <input
+                id="create-sem-start"
+                type="date"
+                required
+                value={newStart}
+                onChange={(e) => setNewStart(e.target.value)}
+                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
+              />
             </div>
             <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="create-sem-end"
-                  className="text-[11px] font-mono uppercase text-text-secondary"
-                >
-                  End Date
-                </label>
-                <input
-                  id="create-sem-end"
-                  type="date"
-                  required
-                  value={newEnd}
-                  onChange={(e) => setNewEnd(e.target.value)}
-                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
-                />
+              <label
+                htmlFor="create-sem-end"
+                className="text-[11px] font-mono uppercase text-text-secondary"
+              >
+                End Date
+              </label>
+              <input
+                id="create-sem-end"
+                type="date"
+                required
+                value={newEnd}
+                onChange={(e) => setNewEnd(e.target.value)}
+                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
+              />
             </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="create-sem-tz"
-                  className="text-[11px] font-mono uppercase text-text-secondary"
-                >
-                  Timezone
-                </label>
-                <TimezoneSelect
-                  id="create-sem-tz"
-                  value={newTz}
-                  onValueChange={setNewTz}
-                  showPreview={false}
-                />
+              <label
+                htmlFor="create-sem-tz"
+                className="text-[11px] font-mono uppercase text-text-secondary"
+              >
+                Timezone
+              </label>
+              <TimezoneSelect
+                id="create-sem-tz"
+                value={newTz}
+                onValueChange={setNewTz}
+                showPreview={false}
+              />
             </div>
             <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="create-sem-target"
-                  className="text-[11px] font-mono uppercase text-text-secondary"
-                >
-                  Default Target (%)
-                </label>
-                <input
-                  id="create-sem-target"
-                  type="number"
-                  min={0}
-                  max={100}
-                  required
-                  value={newTarget}
-                  onChange={(e) => setNewTarget(Number(e.target.value))}
-                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
-                />
+              <label
+                htmlFor="create-sem-target"
+                className="text-[11px] font-mono uppercase text-text-secondary"
+              >
+                Default Target (%)
+              </label>
+              <input
+                id="create-sem-target"
+                type="number"
+                min={0}
+                max={100}
+                required
+                value={newTarget}
+                onChange={(e) => setNewTarget(Number(e.target.value))}
+                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
+              />
             </div>
           </div>
           <ParticleButton
@@ -827,68 +881,68 @@ export default function SettingsView({
       >
         <form onSubmit={handleDuplicate} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="dup-sem-name"
-                className="text-[11px] font-mono uppercase text-text-secondary"
-              >
-                New Semester Name
-              </label>
-              <input
-                id="dup-sem-name"
-                type="text"
-                required
-                value={dupName}
-                onChange={(e) => setDupName(e.target.value)}
-                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm text-text-primary"
-              />
+            <label
+              htmlFor="dup-sem-name"
+              className="text-[11px] font-mono uppercase text-text-secondary"
+            >
+              New Semester Name
+            </label>
+            <input
+              id="dup-sem-name"
+              type="text"
+              required
+              value={dupName}
+              onChange={(e) => setDupName(e.target.value)}
+              className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm text-text-primary"
+            />
           </div>
           <div className="grid grid-cols-2 gap-1">
             <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="dup-sem-start"
-                  className="text-[11px] font-mono uppercase text-text-secondary"
-                >
-                  Start Date
-                </label>
-                <input
-                  id="dup-sem-start"
-                  type="date"
-                  required
-                  value={dupStart}
-                  onChange={(e) => setDupStart(e.target.value)}
-                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
-                />
+              <label
+                htmlFor="dup-sem-start"
+                className="text-[11px] font-mono uppercase text-text-secondary"
+              >
+                Start Date
+              </label>
+              <input
+                id="dup-sem-start"
+                type="date"
+                required
+                value={dupStart}
+                onChange={(e) => setDupStart(e.target.value)}
+                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
+              />
             </div>
             <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="dup-sem-end"
-                  className="text-[11px] font-mono uppercase text-text-secondary"
-                >
-                  End Date
-                </label>
-                <input
-                  id="dup-sem-end"
-                  type="date"
-                  required
-                  value={dupEnd}
-                  onChange={(e) => setDupEnd(e.target.value)}
-                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
-                />
+              <label
+                htmlFor="dup-sem-end"
+                className="text-[11px] font-mono uppercase text-text-secondary"
+              >
+                End Date
+              </label>
+              <input
+                id="dup-sem-end"
+                type="date"
+                required
+                value={dupEnd}
+                onChange={(e) => setDupEnd(e.target.value)}
+                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
+              />
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-              <label
-                htmlFor="dup-sem-tz"
-                className="text-[11px] font-mono uppercase text-text-secondary"
-              >
-                Timezone
-              </label>
-              <TimezoneSelect
-                id="dup-sem-tz"
-                value={dupTz}
-                onValueChange={setDupTz}
-                showPreview={false}
-              />
+            <label
+              htmlFor="dup-sem-tz"
+              className="text-[11px] font-mono uppercase text-text-secondary"
+            >
+              Timezone
+            </label>
+            <TimezoneSelect
+              id="dup-sem-tz"
+              value={dupTz}
+              onValueChange={setDupTz}
+              showPreview={false}
+            />
           </div>
           <ParticleButton
             type="submit"
@@ -902,6 +956,77 @@ export default function SettingsView({
           </ParticleButton>
         </form>
       </Modal>
+
+      {/* Reset All Data Confirmation (Mobile Drawer / Desktop Modal) */}
+      <SmoothDrawer
+        open={isResetOpen}
+        onOpenChange={(open) => {
+          setIsResetOpen(open);
+          if (!open) setResetConfirmName('');
+        }}
+        expanded={false}
+        onExpandedChange={() => { }}
+        mobileOnly
+        title="Reset All Data"
+        description="Permanently delete all local semesters, subjects, timetable slots, attendance history, and profile settings from this device."
+        headerFooter={
+          <div className="flex flex-col gap-3">
+            <div className="bg-red-50/80 dark:bg-red-950/40 border border-red-200 dark:border-red-500/35 rounded-lg p-3 flex items-start gap-2 text-xs text-red-900 dark:text-red-200 leading-relaxed">
+              <AlertTriangle
+                size={15}
+                className="shrink-0 mt-0.5 text-red-600 dark:text-red-400"
+              />
+              <span>
+                This action cannot be undone. Export a CSV backup first if you want
+                to keep a copy of your records.
+              </span>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="reset-confirm-name"
+                className="text-[11px] font-mono uppercase text-text-secondary"
+              >
+                Type your name (
+                <span className="text-text-primary font-semibold">
+                  {expectedResetName}
+                </span>
+                ) to confirm
+              </label>
+              <input
+                id="reset-confirm-name"
+                type="text"
+                autoComplete="off"
+                value={resetConfirmName}
+                onChange={(e) => setResetConfirmName(e.target.value)}
+                placeholder={expectedResetName}
+                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm text-text-primary focus:outline-none focus:border-red-500/60"
+              />
+            </div>
+          </div>
+        }
+        actions={
+          <div className="flex flex-col gap-2">
+            <HoldToDeleteButton
+              variant="danger"
+              label="Hold to Reset All Data"
+              holdLabel="Hold"
+              disabled={!isResetNameMatched}
+              disabledHint="Type name first"
+              onComplete={handleResetAllData}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setIsResetOpen(false);
+                setResetConfirmName('');
+              }}
+              className="w-full py-2.5 rounded-lg border border-border-default text-xs font-mono text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        }
+      />
     </div>
   );
 }

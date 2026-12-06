@@ -27,6 +27,10 @@ import {
   restoreSemester,
   restoreSubject,
 } from '../../data/local/repositories/trashRepo';
+import {
+  resetAllLocalData,
+  setStudentName,
+} from '../../data/local/repositories/settingsRepo';
 import { calculateAttendanceSummary } from '../../domain/attendance/calculations';
 import { normalizeStorageError } from '../../data/local/repositories/tx';
 
@@ -432,5 +436,32 @@ describe('Dexie local repositories and invariants', () => {
         .equals(extraRes.data.id)
         .count()
     ).toBe(0);
+  });
+
+  it('resetAllLocalData erases all IndexedDB tables cleanly in one transaction', async () => {
+    const now = new Date('2026-08-12T10:00:00Z');
+    const semRes = await createSemester(
+      { name: 'Sem', startDate: '2026-08-01', endDate: '2026-08-20', timezone: 'UTC' },
+      testDb,
+      now
+    );
+    if (!semRes.ok) throw new Error('failed');
+    const subRes = await createSubject({ semesterId: semRes.data.id, name: 'OS' }, testDb, now);
+    if (!subRes.ok) throw new Error('failed');
+    await addRecurringSlot(
+      { semesterId: semRes.data.id, subjectId: subRes.data.id, weekday: 3 },
+      testDb,
+      now
+    );
+    await setStudentName('Tuhin', testDb);
+
+    const resetRes = await resetAllLocalData(testDb);
+    expect(resetRes.ok).toBe(true);
+    expect(await testDb.semesters.count()).toBe(0);
+    expect(await testDb.subjects.count()).toBe(0);
+    expect(await testDb.recurringSlots.count()).toBe(0);
+    expect(await testDb.occurrences.count()).toBe(0);
+    expect(await testDb.attendanceHistory.count()).toBe(0);
+    expect(await testDb.settings.count()).toBe(0);
   });
 });

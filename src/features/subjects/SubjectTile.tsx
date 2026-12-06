@@ -16,7 +16,6 @@ import {
   ChevronUp,
   Edit3,
   History,
-  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -49,6 +48,7 @@ import { cn } from '../../lib/utils';
 import ParticleButton, {
   useParticleAction,
 } from '../../components/ui/ParticleButton';
+import { HoldToDeleteButton } from '../../components/ui/HoldToDeleteButton';
 
 type Phase = 'closed' | 'open' | 'closing';
 type Page = 'overview' | 'edit' | 'history';
@@ -70,106 +70,6 @@ interface SubjectTileProps {
   onAutoOpenHandled?: () => void;
   onError: (msg: string) => void;
   onNotice: (msg: string) => void;
-}
-
-function HoldToTrashButton({
-  duration = 1000,
-  onComplete,
-}: {
-  duration?: number;
-  onComplete: () => void;
-}) {
-  const [holding, setHolding] = useState(false);
-  const [done, setDone] = useState(false);
-  const [nudge, setNudge] = useState(false);
-  const timer = useRef<number | undefined>(undefined);
-  const nudgeTimer = useRef<number | undefined>(undefined);
-
-  useEffect(
-    () => () => {
-      window.clearTimeout(timer.current);
-      window.clearTimeout(nudgeTimer.current);
-    },
-    []
-  );
-
-  const start = () => {
-    if (timer.current !== undefined || done) return;
-    window.clearTimeout(nudgeTimer.current);
-    setNudge(false);
-    setHolding(true);
-    timer.current = window.setTimeout(() => {
-      timer.current = undefined;
-      setHolding(false);
-      setDone(true);
-      onComplete();
-    }, duration);
-  };
-
-  const cancel = () => {
-    if (timer.current === undefined) return;
-    window.clearTimeout(timer.current);
-    timer.current = undefined;
-    setHolding(false);
-    setNudge(true);
-    nudgeTimer.current = window.setTimeout(() => setNudge(false), 1400);
-  };
-
-  const content = (
-    <>
-      <Trash2 className="size-3.5 shrink-0" />
-      <span className="flex-1">Move to Trash</span>
-      <span className="text-[11px] font-mono opacity-75">
-        {nudge ? 'Keep holding' : 'Hold'}
-      </span>
-    </>
-  );
-
-  return (
-    <button
-      type="button"
-      onBlur={cancel}
-      onClick={(e) => e.preventDefault()}
-      onContextMenu={(e) => e.preventDefault()}
-      onKeyDown={(e) => {
-        if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) {
-          e.preventDefault();
-          start();
-        }
-      }}
-      onKeyUp={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          cancel();
-        }
-      }}
-      onPointerCancel={cancel}
-      onPointerDown={(e) => {
-        if (e.button !== 0) return;
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        start();
-      }}
-      onPointerUp={cancel}
-      className="relative flex w-full touch-none select-none items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-mono text-red-700 outline-none transition-colors hover:bg-red-50 focus-visible:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/50 dark:focus-visible:bg-red-950/50 cursor-pointer"
-    >
-      {content}
-      <span
-        aria-hidden="true"
-        className="absolute inset-0 flex items-center gap-2.5 rounded-lg bg-red-600 px-3 text-white"
-        style={{
-          clipPath:
-            holding || done
-              ? 'inset(0 0 0 0 round 8px)'
-              : 'inset(0 100% 0 0 round 8px)',
-          transition: holding
-            ? `clip-path ${duration}ms linear`
-            : 'clip-path 240ms cubic-bezier(0.23, 1, 0.32, 1)',
-        }}
-      >
-        {content}
-      </span>
-    </button>
-  );
 }
 
 export function SubjectTile({
@@ -690,7 +590,10 @@ export function SubjectTile({
 
                   <hr className="border-border-default" />
 
-                  <HoldToTrashButton onComplete={handleMoveToTrash} />
+                  <HoldToDeleteButton
+                    label="Move to Trash"
+                    onComplete={handleMoveToTrash}
+                  />
                 </motion.div>
               </div>
 
@@ -725,39 +628,39 @@ export function SubjectTile({
 
                 <form onSubmit={handleSaveEdit} className="flex flex-col gap-2.5">
                   <div className="flex flex-col gap-1">
-                      <label
-                        htmlFor={`${uid}-edit-name`}
-                        className="text-[10px] font-mono uppercase text-text-secondary"
-                      >
-                        Subject Name
-                      </label>
-                      <input
-                        id={`${uid}-edit-name`}
-                        type="text"
-                        required
-                        value={editName}
-                        onChange={(e) => setEditName(e.target.value)}
-                        className="bg-bg-secondary border border-border-default rounded-lg px-3 py-2 text-xs text-text-primary"
-                      />
+                    <label
+                      htmlFor={`${uid}-edit-name`}
+                      className="text-[10px] font-mono uppercase text-text-secondary"
+                    >
+                      Subject Name
+                    </label>
+                    <input
+                      id={`${uid}-edit-name`}
+                      type="text"
+                      required
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="bg-bg-secondary border border-border-default rounded-lg px-3 py-2 text-xs text-text-primary"
+                    />
                   </div>
                   <div className="flex flex-col gap-1">
-                      <label
-                        htmlFor={`${uid}-edit-target`}
-                        className="text-[10px] font-mono uppercase text-text-secondary"
-                      >
-                        Target % (blank = semester default {semester.defaultTargetPct}%)
-                      </label>
-                      <input
-                        id={`${uid}-edit-target`}
-                        type="number"
-                        min={0}
-                        max={100}
-                        step="0.01"
-                        value={editTarget}
-                        onChange={(e) => setEditTarget(e.target.value)}
-                        placeholder={`${semester.defaultTargetPct}%`}
-                        className="bg-bg-secondary border border-border-default rounded-lg px-3 py-2 text-xs font-mono text-text-primary"
-                      />
+                    <label
+                      htmlFor={`${uid}-edit-target`}
+                      className="text-[10px] font-mono uppercase text-text-secondary"
+                    >
+                      Target % (blank = semester default {semester.defaultTargetPct}%)
+                    </label>
+                    <input
+                      id={`${uid}-edit-target`}
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.01"
+                      value={editTarget}
+                      onChange={(e) => setEditTarget(e.target.value)}
+                      placeholder={`${semester.defaultTargetPct}%`}
+                      className="bg-bg-secondary border border-border-default rounded-lg px-3 py-2 text-xs font-mono text-text-primary"
+                    />
                   </div>
 
                   <button

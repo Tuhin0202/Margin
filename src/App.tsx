@@ -281,8 +281,16 @@ export default function App() {
             semesters={semesters}
             activeSemester={activeSemester}
             defaultTimezone={defaultTimezone}
+            studentName={studentName}
             onSelectSemester={handleSelectSemester}
             onExportCsv={handleExportCsv}
+            onResetAllData={() => {
+              reminderCheckedForSemesterRef.current = null;
+              setReminderBanner(null);
+              setErrorBanner(null);
+              setActiveTab('dashboard');
+              setNoticeBanner('All local data erased.');
+            }}
             onError={setErrorBanner}
             onNotice={setNoticeBanner}
           />
