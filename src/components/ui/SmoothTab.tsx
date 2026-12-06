@@ -18,7 +18,6 @@ import {
 } from 'motion/react';
 import {
   type KeyboardEvent,
-  type PointerEvent,
   type ReactNode,
   useCallback,
   useEffect,
@@ -28,6 +27,7 @@ import {
   useState,
 } from 'react';
 import { cn } from '../../lib/utils';
+import { useHorizontalSwipe } from '../../hooks/useHorizontalSwipe';
 
 export interface SwipeTabItem {
   id: string;
@@ -56,9 +56,6 @@ export interface SmoothTabProps {
 }
 
 const RUBBER_BAND = 0.35;
-const SWIPE_VELOCITY = 0.11;
-const AXIS_LOCK = 6;
-const VELOCITY_WINDOW = 100;
 const NEIGHBOUR_OPACITY = 0.35;
 const SPRING = { type: 'spring', stiffness: 420, damping: 38 } as const;
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
@@ -68,16 +65,6 @@ interface TabRect {
   width: number;
   top: number;
   height: number;
-}
-
-interface Drag {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  startProgress: number;
-  axis: 'x' | 'y' | null;
-  width: number;
-  samples: { x: number; t: number }[];
 }
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -147,6 +134,7 @@ export default function SmoothTab({
   const baseId = useId();
   const tablistRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
+  const swipePanelRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const panelRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -154,8 +142,6 @@ export default function SmoothTab({
   const size = useRef({ width: 0, height: 0 });
   const anim = useRef<AnimationPlaybackControls | null>(null);
   const target = useRef(selected);
-  const drag = useRef<Drag | null>(null);
-  const suppressClick = useRef(false);
   const reducedMotion = useRef(false);
   const latest = useRef({ count, items, selected, onChange });
   latest.current = { count, items, selected, onChange };
@@ -276,226 +262,155 @@ export default function SmoothTab({
     [settle]
   );
 
-  useEffect(() => {
-    if (selected !== target.current && !drag.current) {
-      settle(selected);
-    }
-  }, [selected, settle]);
-
-  const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
-    const keys: Record<string, number> = {
-      ArrowRight: (i + 1) % count,
-      ArrowLeft: (i - 1 + count) % count,
-      Home: 0,
-      End: count - 1,
-    };
-    const next = keys[e.key];
-    if (next === undefined) {
-      return;
-    }
-    e.preventDefault();
-    tabRefs.current[next]?.focus();
-    select(next, { instant: e.repeat });
-  };
-
-  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (count < 2 || (e.pointerType === 'mouse' && e.button !== 0)) {
-      return;
-    }
-    drag.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      startProgress: progress.get(),
-      axis: null,
-      width: e.currentTarget.clientWidth || 1,
-      samples: [{ x: e.clientX, t: e.timeStamp }],
-    };
-  };
-
-  const lockAxis = (current: Drag, e: PointerEvent<HTMLDivElement>) => {
-    const dx = e.clientX - current.startX;
-    const dy = e.clientY - current.startY;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < AXIS_LOCK) {
-      return;
-    }
-    current.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-    if (current.axis === 'x') {
+  const { isDraggingRef, handlers: swipeHandlers } = useHorizontalSwipe({
+    containerRef: swipePanelRef,
+    enabled: count >= 2,
+    getProgress: () => progress.get(),
+    onDragStart: () => {
       anim.current?.stop();
-      current.startProgress = progress.get();
-      current.startX = e.clientX;
-      current.samples = [{ x: e.clientX, t: e.timeStamp }];
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-      e.currentTarget.dataset.dragging = '';
-    }
+    },
+    onDragMove: (raw) => {
+      progress.set(rubberBand(raw, count - 1));
+    },
+    onDragEnd: ({ isFlick, vx, velocity }) => {
+      const p = progress.get();
+      let next = Math.round(p);
+      if (isFlick) {
+        next = vx < 0 ? Math.floor(p) + 1 : Math.ceil(p) - 1;
+      }
+      select(next, { velocity });
+    },
+  });
+
+  useEffect(() => {
+      if (selected !== target.current && !isDraggingRef.current) {
+        settle(selected);
+      }
+}, [selected, settle, isDraggingRef]);
+
+const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+  const keys: Record<string, number> = {
+    ArrowRight: (i + 1) % count,
+    ArrowLeft: (i - 1 + count) % count,
+    Home: 0,
+    End: count - 1,
   };
+  const next = keys[e.key];
+  if (next === undefined) {
+    return;
+  }
+  e.preventDefault();
+  tabRefs.current[next]?.focus();
+  select(next, { instant: e.repeat });
+};
 
-  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const current = drag.current;
-    if (!current || current.pointerId !== e.pointerId) {
-      return;
-    }
-    if (current.axis === null) {
-      lockAxis(current, e);
-    }
-    if (current.axis !== 'x') {
-      return;
-    }
-    current.samples.push({ x: e.clientX, t: e.timeStamp });
-    while (
-      current.samples.length > 2 &&
-      e.timeStamp - current.samples[0].t > VELOCITY_WINDOW
-    ) {
-      current.samples.shift();
-    }
-    const raw =
-      current.startProgress - (e.clientX - current.startX) / current.width;
-    progress.set(rubberBand(raw, count - 1));
-  };
+const tabId = (i: number) => `${baseId}-tab-${i}`;
+const panelId = (i: number) => `${baseId}-panel-${i}`;
 
-  const endDrag = (e: PointerEvent<HTMLDivElement>, cancelled: boolean) => {
-    const current = drag.current;
-    if (!current || current.pointerId !== e.pointerId) {
-      return;
-    }
-    drag.current = null;
-    delete e.currentTarget.dataset.dragging;
-    if (current.axis !== 'x') {
-      return;
-    }
-    if (!cancelled) {
-      suppressClick.current = true;
-      window.setTimeout(() => {
-        suppressClick.current = false;
-      }, 0);
-    }
-    const first = current.samples[0];
-    const vx = (e.clientX - first.x) / Math.max(e.timeStamp - first.t, 1);
-    const p = progress.get();
-    let next = Math.round(p);
-    if (!cancelled && Math.abs(vx) > SWIPE_VELOCITY) {
-      next = vx < 0 ? Math.floor(p) + 1 : Math.ceil(p) - 1;
-    }
-    select(next, { velocity: (-vx * 1000) / current.width });
-  };
-
-  const tabId = (i: number) => `${baseId}-tab-${i}`;
-  const panelId = (i: number) => `${baseId}-panel-${i}`;
-
-  return (
-    <div className={cn('flex w-full flex-col gap-3', className)}>
-      <div className="flex justify-start overflow-x-auto pb-0.5">
+return (
+  <div className={cn('flex w-full flex-col gap-3', className)}>
+    <div className="flex justify-start overflow-x-auto pb-0.5">
+      <div
+        aria-label={label}
+        className="relative inline-flex rounded-full border border-border-default bg-bg-secondary p-1"
+        ref={tablistRef}
+        role="tablist"
+      >
+        {items.map((item, i) => {
+          const Icon = item.icon;
+          const isSelected = i === selected;
+          return (
+            <button
+              aria-controls={panelId(i)}
+              aria-selected={isSelected}
+              data-smooth-tab="true"
+              className={cn(
+                'relative flex shrink-0 items-center gap-1.5 max-lg:gap-[7px] rounded-full px-3.5 py-1.5 max-lg:px-4 max-lg:py-[7px] font-sans text-xs max-lg:text-[13.8px] font-semibold cursor-pointer',
+                'text-text-secondary transition-colors duration-150 ease-out hover:text-text-primary',
+                'outline-none focus-visible:outline-2 focus-visible:outline-[#16A34A] focus-visible:outline-offset-2'
+              )}
+              id={tabId(i)}
+              key={item.id}
+              onClick={() => select(i)}
+              onKeyDown={(e) => handleKeyDown(e, i)}
+              ref={(el) => {
+                tabRefs.current[i] = el;
+              }}
+              role="tab"
+              tabIndex={isSelected ? 0 : -1}
+              type="button"
+            >
+              {Icon && <Icon aria-hidden="true" className="size-3.5 max-lg:size-4" />}
+              <span className="whitespace-nowrap">{item.title}</span>
+            </button>
+          );
+        })}
         <div
-          aria-label={label}
-          className="relative inline-flex rounded-full border border-border-default bg-bg-secondary p-1"
-          ref={tablistRef}
-          role="tablist"
+          aria-hidden="true"
+          className={cn(
+            'pointer-events-none absolute inset-0 flex p-1',
+            activeColor
+          )}
+          ref={overlayRef}
         >
-          {items.map((item, i) => {
+          {items.map((item) => {
             const Icon = item.icon;
-            const isSelected = i === selected;
             return (
-              <button
-                aria-controls={panelId(i)}
-                aria-selected={isSelected}
-                data-smooth-tab="true"
+              <span
                 className={cn(
-                  'relative flex shrink-0 items-center gap-1.5 max-lg:gap-[7px] rounded-full px-3.5 py-1.5 max-lg:px-4 max-lg:py-[7px] font-sans text-xs max-lg:text-[13.8px] font-semibold cursor-pointer',
-                  'text-text-secondary transition-colors duration-150 ease-out hover:text-text-primary',
-                  'outline-none focus-visible:outline-2 focus-visible:outline-[#16A34A] focus-visible:outline-offset-2'
+                  'flex shrink-0 items-center gap-1.5 max-lg:gap-[7px] px-3.5 py-1.5 max-lg:px-4 max-lg:py-[7px] font-sans text-xs max-lg:text-[13.8px] font-semibold',
+                  activeTextColor
                 )}
-                id={tabId(i)}
                 key={item.id}
-                onClick={() => select(i)}
-                onKeyDown={(e) => handleKeyDown(e, i)}
-                ref={(el) => {
-                  tabRefs.current[i] = el;
-                }}
-                role="tab"
-                tabIndex={isSelected ? 0 : -1}
-                type="button"
               >
-                {Icon && <Icon aria-hidden="true" className="size-3.5 max-lg:size-4" />}
+                {Icon && <Icon className="size-3.5 max-lg:size-4" />}
                 <span className="whitespace-nowrap">{item.title}</span>
-              </button>
+              </span>
             );
           })}
-          <div
-            aria-hidden="true"
-            className={cn(
-              'pointer-events-none absolute inset-0 flex p-1',
-              activeColor
-            )}
-            ref={overlayRef}
-          >
-            {items.map((item) => {
-              const Icon = item.icon;
-              return (
-                <span
-                  className={cn(
-                    'flex shrink-0 items-center gap-1.5 max-lg:gap-[7px] px-3.5 py-1.5 max-lg:px-4 max-lg:py-[7px] font-sans text-xs max-lg:text-[13.8px] font-semibold',
-                    activeTextColor
-                  )}
-                  key={item.id}
-                >
-                  {Icon && <Icon className="size-3.5 max-lg:size-4" />}
-                  <span className="whitespace-nowrap">{item.title}</span>
-                </span>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      <div
-        className={cn(
-          'relative touch-pan-y select-none overflow-hidden rounded-lg border border-border-default bg-bg-secondary data-dragging:cursor-grabbing',
-          panelClassName
-        )}
-        onClickCapture={(e) => {
-          if (suppressClick.current) {
-            suppressClick.current = false;
-            e.preventDefault();
-            e.stopPropagation();
-          }
-        }}
-        onLostPointerCapture={(e) => endDrag(e, false)}
-        onPointerCancel={(e) => endDrag(e, true)}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={(e) => endDrag(e, false)}
-      >
-        <div
-          className="flex will-change-transform"
-          ref={trackRef}
-          style={{
-            width: `${Math.max(count, 1) * 100}%`,
-          }}
-        >
-          {items.map((item, i) => (
-            <div
-              aria-labelledby={tabId(i)}
-              className={cn(
-                'min-h-[180px] p-4 outline-none focus-visible:ring-2 focus-visible:ring-[#16A34A] focus-visible:ring-inset',
-                panelItemClassName
-              )}
-              id={panelId(i)}
-              inert={i !== selected || undefined}
-              key={item.id}
-              ref={(el) => {
-                panelRefs.current[i] = el;
-              }}
-              role="tabpanel"
-              style={{
-                width: `${100 / Math.max(count, 1)}%`,
-              }}
-              tabIndex={i === selected ? 0 : -1}
-            >
-              {item.content}
-            </div>
-          ))}
         </div>
       </div>
     </div>
-  );
+
+    <div
+      ref={swipePanelRef}
+      className={cn(
+        'relative touch-pan-y overscroll-x-contain select-none overflow-hidden rounded-lg border border-border-default bg-bg-secondary data-dragging:cursor-grabbing',
+        panelClassName
+      )}
+      {...swipeHandlers}
+    >
+      <div
+        className="flex will-change-transform"
+        ref={trackRef}
+        style={{
+          width: `${Math.max(count, 1) * 100}%`,
+        }}
+      >
+        {items.map((item, i) => (
+          <div
+            aria-labelledby={tabId(i)}
+            className={cn(
+              'min-h-[180px] p-4 outline-none focus-visible:ring-2 focus-visible:ring-[#16A34A] focus-visible:ring-inset',
+              panelItemClassName
+            )}
+            id={panelId(i)}
+            inert={i !== selected || undefined}
+            key={item.id}
+            ref={(el) => {
+              panelRefs.current[i] = el;
+            }}
+            role="tabpanel"
+            style={{
+              width: `${100 / Math.max(count, 1)}%`,
+            }}
+            tabIndex={i === selected ? 0 : -1}
+          >
+            {item.content}
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+);
 }

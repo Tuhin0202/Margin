@@ -35,6 +35,7 @@ import { AddExtraClassDrawer } from '../../components/attendance/AddExtraClassDr
 import { OccurrenceCard } from '../../components/attendance/OccurrenceCard';
 import { useParticleAction } from '../../components/ui/ParticleButton';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { useHorizontalSwipe } from '../../hooks/useHorizontalSwipe';
 
 interface CalendarViewProps {
   semester: LocalSemester;
@@ -62,22 +63,9 @@ const MONTHS = [
 ];
 
 const WEEKDAY_HEADERS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const SWIPE_VELOCITY = 0.11;
-const AXIS_LOCK = 6;
-const VELOCITY_WINDOW = 100;
 const NEIGHBOUR_OPACITY = 0.35;
 const SPRING = { type: 'spring', stiffness: 420, damping: 38 } as const;
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-
-interface CalendarDrag {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  startProgress: number;
-  axis: 'x' | 'y' | null;
-  width: number;
-  samples: { x: number; t: number }[];
-}
 
 function shiftMonth(
   year: number,
@@ -119,14 +107,13 @@ export default function CalendarView({
 
   // SmoothTab continuous swipe track centered on pane 1: [prev, current, next]
   const progress = useMotionValue(1);
+  const swipeContainerRef = useRef<HTMLDivElement>(null);
   const headerTrackRef = useRef<HTMLDivElement>(null);
   const gridTrackRef = useRef<HTMLDivElement>(null);
   const panelRefs = useRef<(HTMLDivElement | null)[]>([]);
   const animRef = useRef<AnimationPlaybackControls | null>(null);
   const animRunRef = useRef(0);
   const pendingStepRef = useRef<-1 | 0 | 1>(0);
-  const dragRef = useRef<CalendarDrag | null>(null);
-  const suppressDateClickRef = useRef(false);
   const reducedMotionRef = useRef(false);
 
   const [isExtraOpen, setIsExtraOpen] = useState(false);
@@ -324,89 +311,37 @@ export default function CalendarView({
   const handlePrevMonth = () => stepMonthAnimated(-1);
   const handleNextMonth = () => stepMonthAnimated(1);
 
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    if (pendingStepRef.current !== 0) {
-      const flushed = pendingStepRef.current;
-      pendingStepRef.current = 0;
-      animRef.current?.stop();
-      animRunRef.current += 1;
-      progress.jump(1);
-      paint(1);
-      commitMonthStep(flushed);
-    }
-    dragRef.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      startProgress: progress.get(),
-      axis: null,
-      width: e.currentTarget.clientWidth || 1,
-      samples: [{ x: e.clientX, t: e.timeStamp }],
-    };
-  };
-
-  const lockAxis = (current: CalendarDrag, e: React.PointerEvent<HTMLDivElement>) => {
-    const dx = e.clientX - current.startX;
-    const dy = e.clientY - current.startY;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < AXIS_LOCK) {
-      return;
-    }
-    current.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
-    if (current.axis === 'x') {
-      animRef.current?.stop();
-      animRunRef.current += 1;
-      current.startProgress = progress.get();
-      current.startX = e.clientX;
-      current.samples = [{ x: e.clientX, t: e.timeStamp }];
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-      e.currentTarget.dataset.dragging = '';
-    }
-  };
-
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const current = dragRef.current;
-    if (!current || current.pointerId !== e.pointerId) return;
-    if (current.axis === null) {
-      lockAxis(current, e);
-    }
-    if (current.axis !== 'x') return;
-
-    current.samples.push({ x: e.clientX, t: e.timeStamp });
-    while (
-      current.samples.length > 2 &&
-      e.timeStamp - current.samples[0].t > VELOCITY_WINDOW
-    ) {
-      current.samples.shift();
-    }
-    const raw =
-      current.startProgress - (e.clientX - current.startX) / current.width;
-    progress.set(clamp(raw, 0, 2));
-  };
-
-  const endDrag = (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
-    const current = dragRef.current;
-    if (!current || current.pointerId !== e.pointerId) return;
-    dragRef.current = null;
-    delete e.currentTarget.dataset.dragging;
-    if (current.axis !== 'x') return;
-
-    if (!cancelled) {
-      suppressDateClickRef.current = true;
-      window.setTimeout(() => {
-        suppressDateClickRef.current = false;
-      }, 0);
-    }
-    const first = current.samples[0];
-    const vx = (e.clientX - first.x) / Math.max(e.timeStamp - first.t, 1);
-    const p = progress.get();
-    let next = Math.round(p);
-    if (!cancelled && Math.abs(vx) > SWIPE_VELOCITY) {
-      next = vx < 0 ? Math.floor(p) + 1 : Math.ceil(p) - 1;
-    }
-    const nextPane = clamp(next, 0, 2) as 0 | 1 | 2;
-    settleMonthPane(nextPane, { velocity: (-vx * 1000) / current.width });
-  };
+      const { handlers: swipeHandlers } = useHorizontalSwipe({
+        containerRef: swipeContainerRef,
+        getProgress: () => progress.get(),
+        onGestureDown: () => {
+          if (pendingStepRef.current !== 0) {
+            const flushed = pendingStepRef.current;
+            pendingStepRef.current = 0;
+            animRef.current?.stop();
+            animRunRef.current += 1;
+            progress.jump(1);
+            paint(1);
+            commitMonthStep(flushed);
+          }
+        },
+        onDragStart: () => {
+          animRef.current?.stop();
+          animRunRef.current += 1;
+    },
+    onDragMove: (raw) => {
+      progress.set(clamp(raw, 0, 2));
+    },
+      onDragEnd: ({ isFlick, vx, velocity }) => {
+        const p = progress.get();
+        let next = Math.round(p);
+        if (isFlick) {
+          next = vx < 0 ? Math.floor(p) + 1 : Math.ceil(p) - 1;
+        }
+        const nextPane = clamp(next, 0, 2) as 0 | 1 | 2;
+        settleMonthPane(nextPane, { velocity });
+      },
+  });
 
   const handleToggleStatus = async (
     occurrenceId: string,
@@ -522,24 +457,14 @@ export default function CalendarView({
             </button>
           </div>
 
-          < div
-            className="relative touch-pan-y select-none overflow-hidden data-dragging:cursor-grabbing"
-            onClickCapture={(e) => {
-              if (suppressDateClickRef.current) {
-                suppressDateClickRef.current = false;
-                e.preventDefault();
-                e.stopPropagation();
-              }
-            }}
-            onLostPointerCapture={(e) => endDrag(e, false)}
-            onPointerCancel={(e) => endDrag(e, true)}
-            onPointerDown={onPointerDown}
-            onPointerMove={onPointerMove}
-            onPointerUp={(e) => endDrag(e, false)}
+          <div
+            ref={swipeContainerRef}
+            className="relative touch-pan-y overscroll-x-contain select-none overflow-hidden data-dragging:cursor-grabbing"
+            {...swipeHandlers}
           >
             <div
               ref={gridTrackRef}
-              className="flex will-change-transform"
+              className="flex items-start will-change-transform"
               style={{
                 width: '300%',
                 transform: 'translate3d(-33.3333%, 0, 0)',
@@ -559,7 +484,7 @@ export default function CalendarView({
                     }}
                     inert={!isActivePane || undefined}
                     aria-hidden={!isActivePane || undefined}
-                    className="w-1/3 grid grid-cols-7 gap-1 md:gap-1.5 text-center shrink-0 will-change-[opacity]"
+                    className="w-1/3 grid grid-cols-7 content-start gap-1 md:gap-1.5 text-center shrink-0 will-change-[opacity]"
                     style={{
                       opacity: isActivePane ? 1 : NEIGHBOUR_OPACITY,
                     }}
@@ -609,7 +534,7 @@ export default function CalendarView({
                               onClick={() => setSelectedDate(dateKey)}
                               aria-pressed={isSelected}
                               aria-label={`${dateKey}: ${dayOccs.length} classes (${attended} attended, ${missed} missed, ${pending} pending)`}
-                                                className={`min-h-[60px] p-1.5 rounded-lg border flex flex-col items-center justify-between transition-colors duration-150 cursor-pointer ${isSelected
+                              className={`h-[60px] min-w-0 overflow-hidden p-1.5 rounded-lg border flex flex-col items-center justify-between transition-colors duration-150 cursor-pointer ${isSelected
                                 ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
                                 : isToday
                                   ? 'bg-[#86EFAC]/30 border-[#16A34A]/40 text-text-primary dark:bg-[#4ADE80]/20 dark:border-[#4ADE80]/45'
@@ -618,7 +543,7 @@ export default function CalendarView({
                                     : 'bg-bg-primary/50 border-border-light text-text-tertiary hover:border-border-default'
                                 }`}
                             >
-                              <div className="flex items-center gap-1">
+                              <div className="flex flex-wrap items-center justify-center gap-0.5 leading-none">
                                 <span className="text-xs font-mono font-bold">
                                   {day}
                                 </span>
