@@ -4,6 +4,8 @@ import {
   Archive,
   ArrowRight,
   ArrowUpRight,
+  BookOpen,
+  CalendarDays,
   Clock,
   Sparkles,
   TrendingUp,
@@ -30,6 +32,7 @@ import {
 import { AddExtraClassDrawer } from '../../components/attendance/AddExtraClassDrawer';
 import { OccurrenceCard } from '../../components/attendance/OccurrenceCard';
 import { useParticleAction } from '../../components/ui/ParticleButton';
+import { EmptyState } from '../../components/ui/EmptyState';
 import {
   Select,
   SelectContent,
@@ -441,11 +444,33 @@ export default function DashboardView({
         </div>
 
         {todayOccurrences.length === 0 ? (
-          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 text-sm text-text-secondary">
-            No classes scheduled for today ({todayLocal}). Configure your weekly
-            schedule in <strong>Timetable</strong> or add a one-time{' '}
-            <strong>Extra</strong> class.
-          </div>
+          <EmptyState
+            surface="embedded"
+            compact
+            icon={<CalendarDays size={15} />}
+            title={`No classes scheduled for today (${todayLocal})`}
+            description="Configure your weekly schedule in Timetable or add a one-time Extra class."
+            primaryAction={{
+              label: 'Open Timetable',
+              icon: <ArrowUpRight size={13} />,
+              onClick: () => onNavigate('timetable'),
+            }}
+            secondaryAction={
+              subjects.length > 0
+                ? {
+                    label: 'Log extra class',
+                    icon: <Sparkles size={13} />,
+                    onClick: () => {
+                      extraAction.reset();
+                      setExtraSubjectId(subjects[0]?.id ?? '');
+                      setExtraStatus('Pending');
+                      setShowExtraDetails(false);
+                      setIsExtraOpen(true);
+                    },
+                  }
+                : undefined
+            }
+          />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
             {todayOccurrences.map((occ, idx) => (
@@ -479,9 +504,18 @@ export default function DashboardView({
         </div>
 
         {subjects.length === 0 ? (
-          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 text-sm text-text-secondary">
-            No subjects yet. Head to <strong>Subjects</strong> to add your courses.
-          </div>
+          <EmptyState
+            surface="embedded"
+            compact
+            icon={<BookOpen size={15} />}
+            title="No subjects yet"
+            description="Head to Subjects to add your courses and set attendance targets."
+            primaryAction={{
+              label: 'Add Subjects',
+              icon: <ArrowUpRight size={13} />,
+              onClick: () => onNavigate('subjects'),
+            }}
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
             {subjects.map((sub) => {

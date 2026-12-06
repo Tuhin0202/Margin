@@ -12,6 +12,7 @@ import {
 } from '../../domain/types';
 import { createSubject } from '../../data/local/repositories/subjectRepo';
 import { RollingValue, SmoothDrawer } from '../../components/ui/SmoothDrawer';
+import { EmptyState } from '../../components/ui/EmptyState';
 import ParticleButton, {
   useParticleAction,
 } from '../../components/ui/ParticleButton';
@@ -133,16 +134,20 @@ export default function SubjectsView({
       </div>
 
       {subjects.length === 0 ? (
-        <div className="bg-bg-secondary-surface border border-border-default rounded-xl p-10 text-center flex flex-col items-center gap-2">
-          <BookOpen size={24} className="text-text-tertiary" />
-          <div className="text-sm text-text-primary font-sans">
-            No subjects in <strong>{semester.name}</strong> yet.
-          </div>
-          <p className="text-xs text-text-secondary max-w-md">
-            Create your subjects manually, then add recurring weekday slots in
-            Timetable.
-          </p>
-        </div>
+        <EmptyState
+          surface="card"
+          icon={<BookOpen size={16} />}
+          title={`No subjects in ${semester.name} yet`}
+          description="Create your courses manually, then assign weekly recurring slots in Timetable."
+          primaryAction={{
+            label: 'New subject',
+            icon: <Plus size={14} />,
+            onClick: () => {
+              resetAddForm();
+              setIsAddOpen(true);
+            },
+          }}
+        />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
           {subjects.map((sub) => (

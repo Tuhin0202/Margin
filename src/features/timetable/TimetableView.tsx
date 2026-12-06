@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
+  CalendarDays,
   Plus,
   Sparkles,
   Trash2,
@@ -26,6 +27,7 @@ import { AddExtraClassDrawer } from '../../components/attendance/AddExtraClassDr
 import { Modal } from '../../components/ui/Modal';
 import SmoothTab, { SwipeTabItem } from '../../components/ui/SmoothTab';
 import { SmoothDrawer } from '../../components/ui/SmoothDrawer';
+import { EmptyState } from '../../components/ui/EmptyState';
 import ParticleButton, {
   useParticleAction,
 } from '../../components/ui/ParticleButton';
@@ -262,9 +264,26 @@ export default function TimetableView({
               content: (
                 <div className="flex flex-col gap-2">
                   {daySlots.length === 0 ? (
-                    <div className="bg-bg-secondary border border-border-default rounded-lg p-8 text-center text-sm text-text-secondary">
-                      No recurring classes scheduled on {day.full}.
-                    </div>
+                    <EmptyState
+                      surface="embedded"
+                      compact
+                      icon={<CalendarDays size={15} />}
+                      title={`No recurring classes scheduled on ${day.full}.`}
+                      description={
+                        subjects.length === 0
+                          ? 'Add at least one subject in Subjects first.'
+                          : `Add a weekly slot for ${day.full} to generate recurring classes.`
+                      }
+                      primaryAction={
+                        subjects.length > 0
+                          ? {
+                              label: `Schedule ${day.full}`,
+                              icon: <Plus size={14} />,
+                              onClick: handleOpenAddSlot,
+                            }
+                          : undefined
+                      }
+                    />
                   ) : (
                     daySlots.map((slot, index) => {
                       const sub = subjectMap.get(slot.subjectId);
@@ -406,19 +425,17 @@ export default function TimetableView({
                   role="radio"
                   aria-checked={slotStartFrom === 'today'}
                   onClick={() => setSlotStartFrom('today')}
-                  className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
-                    slotStartFrom === 'today'
+                  className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${slotStartFrom === 'today'
                       ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
                       : 'bg-bg-secondary text-text-primary border-border-default hover:border-border-heavy'
-                  }`}
+                    }`}
                 >
                   <div className="font-sans font-semibold text-xs">
                     Start Today ({todayLocal})
                   </div>
                   <div
-                    className={`text-[11px] mt-0.5 ${
-                      slotStartFrom === 'today' ? 'text-zinc-300 dark:text-zinc-600' : 'text-text-secondary'
-                    }`}
+                    className={`text-[11px] mt-0.5 ${slotStartFrom === 'today' ? 'text-zinc-300 dark:text-zinc-600' : 'text-text-secondary'
+                      }`}
                   >
                     Today through semester end
                   </div>
@@ -428,21 +445,19 @@ export default function TimetableView({
                   role="radio"
                   aria-checked={slotStartFrom === 'semester_start'}
                   onClick={() => setSlotStartFrom('semester_start')}
-                  className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${
-                    slotStartFrom === 'semester_start'
+                  className={`p-3 rounded-lg border text-left transition-colors cursor-pointer ${slotStartFrom === 'semester_start'
                       ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
                       : 'bg-bg-secondary text-text-primary border-border-default hover:border-border-heavy'
-                  }`}
+                    }`}
                 >
                   <div className="font-sans font-semibold text-xs">
                     From Semester Start ({semester.startDate})
                   </div>
                   <div
-                    className={`text-[11px] mt-0.5 ${
-                      slotStartFrom === 'semester_start'
+                    className={`text-[11px] mt-0.5 ${slotStartFrom === 'semester_start'
                         ? 'text-zinc-300 dark:text-zinc-600'
                         : 'text-text-secondary'
-                    }`}
+                      }`}
                   >
                     Includes earlier dates as Pending
                   </div>
@@ -510,50 +525,50 @@ export default function TimetableView({
         }
       />
 
-    {/* Safe Delete Confirmation Modal */ }
-    < Modal
-  open = { safeDeleteTarget !== null
-}
-onClose = {() => setSafeDeleteTarget(null)}
-title = "Safe Delete Recurring Slot"
-subtitle = "Preserves attendance history and subject counts."
-  >
-  { safeDeleteTarget && (
-    <div className="flex flex-col gap-4">
-      <div className="bg-amber-50 border border-amber-200 rounded p-3.5 flex items-start gap-2.5 text-xs text-amber-900 dark:bg-amber-950/50 dark:border-amber-500/35 dark:text-amber-200 leading-relaxed">
-        <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-        <div>
-          <strong>Safe Delete</strong> removes{' '}
-          <strong>
-            {subjectMap.get(safeDeleteTarget.subjectId)?.name ?? 'this slot'}
-          </strong>{' '}
-          from your active timetable and hides all unmarked and future classes
-          from Dashboard and Calendar. Dates up to today with recorded
-          attendance stay preserved with the <code>Deleted</code> tag, keeping
-          your counts intact.
-        </div>
-      </div>
-      <div className="flex gap-1">
-        <button
-          type="button"
-          onClick={() => setSafeDeleteTarget(null)}
-          className="flex-1 py-2.5 rounded-full border border-border-default text-xs font-mono text-text-secondary cursor-pointer"
-        >
-          Cancel
-        </button>
-        <ParticleButton
-          variant="danger"
-          onClick={handleConfirmSafeDelete}
-          pendingLabel="Deleting"
-          successLabel="Deleted"
-          errorLabel="Try again"
-          className="flex-1 py-2.5 uppercase tracking-wider"
-        >
-          Confirm Safe Delete
-        </ParticleButton>
-      </div>
-    </div>
-  )}
+      {/* Safe Delete Confirmation Modal */}
+      < Modal
+        open={safeDeleteTarget !== null
+        }
+        onClose={() => setSafeDeleteTarget(null)}
+        title="Safe Delete Recurring Slot"
+        subtitle="Preserves attendance history and subject counts."
+      >
+        {safeDeleteTarget && (
+          <div className="flex flex-col gap-4">
+            <div className="bg-amber-50 border border-amber-200 rounded p-3.5 flex items-start gap-2.5 text-xs text-amber-900 dark:bg-amber-950/50 dark:border-amber-500/35 dark:text-amber-200 leading-relaxed">
+              <AlertTriangle size={16} className="shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+              <div>
+                <strong>Safe Delete</strong> removes{' '}
+                <strong>
+                  {subjectMap.get(safeDeleteTarget.subjectId)?.name ?? 'this slot'}
+                </strong>{' '}
+                from your active timetable and hides all unmarked and future classes
+                from Dashboard and Calendar. Dates up to today with recorded
+                attendance stay preserved with the <code>Deleted</code> tag, keeping
+                your counts intact.
+              </div>
+            </div>
+            <div className="flex gap-1">
+              <button
+                type="button"
+                onClick={() => setSafeDeleteTarget(null)}
+                className="flex-1 py-2.5 rounded-full border border-border-default text-xs font-mono text-text-secondary cursor-pointer"
+              >
+                Cancel
+              </button>
+              <ParticleButton
+                variant="danger"
+                onClick={handleConfirmSafeDelete}
+                pendingLabel="Deleting"
+                successLabel="Deleted"
+                errorLabel="Try again"
+                className="flex-1 py-2.5 uppercase tracking-wider"
+              >
+                Confirm Safe Delete
+              </ParticleButton>
+            </div>
+          </div>
+        )}
       </Modal >
 
       {/* Add Extra Class (Smooth Drawer on mobile, Modal on desktop) */}

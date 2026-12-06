@@ -24,6 +24,7 @@ import {
   getLocalDateInTimezone,
 } from '../../domain/semester/lifecycle';
 import { NavTab } from '../../components/Sidebar';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 interface NotificationsViewProps {
   semester: LocalSemester | null;
@@ -135,18 +136,12 @@ export default function NotificationsView({
       </div>
 
       {alerts.length === 0 ? (
-        <div className="bg-bg-secondary-surface border border-border-default rounded-xl p-8 flex flex-col items-center text-center gap-2">
-          <div className="w-12 h-12 rounded-lg bg-[#86EFAC]/40 flex items-center justify-center text-text-primary">
-            <CheckCircle2 size={22} />
-          </div>
-          <h2 className="font-sans text-lg font-bold text-text-primary">
-            All caught up
-          </h2>
-          <p className="text-xs text-text-secondary max-w-md">
-            No pending catch-up classes or low-attendance alerts right now. More
-            notification preferences and history will be added in v2.
-          </p>
-        </div>
+        <EmptyState
+          surface="card"
+          icon={<CheckCircle2 size={16} />}
+          title="All caught up"
+          description="No pending catch-up classes or low-attendance alerts right now. More notification preferences and history will be added in v2."
+        />
       ) : (
         <div className="flex flex-col gap-2">
           {alerts.map((item) => {

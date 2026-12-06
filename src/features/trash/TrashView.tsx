@@ -9,6 +9,7 @@ import {
   restoreSubject,
 } from '../../data/local/repositories/trashRepo';
 import { Modal } from '../../components/ui/Modal';
+import { EmptyState } from '../../components/ui/EmptyState';
 import ParticleButton, {
   useParticleAction,
 } from '../../components/ui/ParticleButton';
@@ -94,15 +95,18 @@ export default function TrashView({
         <span className="text-xs font-mono text-text-secondary">
           90-day retention before permanent deletion
         </span>
-          <h1 className="font-page-title text-[1.875rem] sm:text-[2.5rem] md:text-[3.75rem] leading-[1.05] tracking-tight text-text-primary mt-1">
-            Trash
-          </h1>
+        <h1 className="font-page-title text-[1.875rem] sm:text-[2.5rem] md:text-[3.75rem] leading-[1.05] tracking-tight text-text-primary mt-1">
+          Trash
+        </h1>
       </div>
 
       {isEmpty ? (
-        <div className="bg-bg-secondary-surface border border-border-default rounded-xl p-10 text-center text-text-secondary text-sm">
-          Trash is empty.
-        </div>
+        <EmptyState
+          surface="card"
+          icon={<Trash2 size={15} />}
+          title="Trash is empty"
+          description="Deleted semesters and subjects stay here for 90 days before permanent deletion."
+        />
       ) : (
         <div className="flex flex-col gap-2">
           {trashedSemesters.length > 0 && (

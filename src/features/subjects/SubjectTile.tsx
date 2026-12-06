@@ -49,6 +49,7 @@ import ParticleButton, {
   useParticleAction,
 } from '../../components/ui/ParticleButton';
 import { HoldToDeleteButton } from '../../components/ui/HoldToDeleteButton';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 type Phase = 'closed' | 'open' | 'closing';
 type Page = 'overview' | 'edit' | 'history';
@@ -758,9 +759,13 @@ export function SubjectTile({
                 </div>
 
                 {subHistory.length === 0 ? (
-                  <p className="text-xs text-text-tertiary py-4 text-center">
-                    No attendance edits recorded for this subject yet.
-                  </p>
+                  <EmptyState
+                    surface="embedded"
+                    compact
+                    icon={<History size={14} />}
+                    title="No attendance edits recorded yet"
+                    description="Status updates for this subject will appear here."
+                  />
                 ) : (
                   <div className="max-h-64 overflow-y-auto flex flex-col gap-1.5 pr-1">
                     {subHistory.slice(0, 30).map((item) => {
