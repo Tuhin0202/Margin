@@ -46,6 +46,7 @@ export interface SmoothTabProps {
   onChange?: (tabId: string) => void;
   className?: string;
   panelClassName?: string;
+  panelItemClassName?: string;
   /** Background classes for the sliding indicator. */
   activeColor?: string;
   /** Text color classes for the label sitting on the indicator. */
@@ -123,6 +124,7 @@ export default function SmoothTab({
   onChange,
   className,
   panelClassName,
+  panelItemClassName,
   activeColor = 'bg-[#111315] dark:bg-[#F3F4F6]',
   activeTextColor = 'text-white dark:text-[#111315]',
   label = 'Sections',
@@ -472,7 +474,10 @@ export default function SmoothTab({
           {items.map((item, i) => (
             <div
               aria-labelledby={tabId(i)}
-              className="min-h-[180px] p-4 outline-none focus-visible:ring-2 focus-visible:ring-[#16A34A] focus-visible:ring-inset"
+              className={cn(
+                'min-h-[180px] p-4 outline-none focus-visible:ring-2 focus-visible:ring-[#16A34A] focus-visible:ring-inset',
+                panelItemClassName
+              )}
               id={panelId(i)}
               inert={i !== selected || undefined}
               key={item.id}

@@ -104,10 +104,10 @@ export default function TrashView({
           description="Deleted semesters and subjects stay here for 90 days before permanent deletion."
         />
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-4">
           {trashedSemesters.length > 0 && (
-            <section className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-2">
-              <h2 className="text-xs font-mono uppercase tracking-widest text-text-secondary">
+            <section className="flex flex-col gap-2">
+              <h2 className="px-1 text-xs font-mono uppercase tracking-widest text-text-secondary">
                 Deleted Semesters
               </h2>
               {trashedSemesters.map((sem) => {
@@ -117,7 +117,7 @@ export default function TrashView({
                 return (
                   <div
                     key={sem.id}
-                    className="bg-bg-secondary border border-border-default rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div>
                       <div className="font-sans font-bold text-text-primary">
@@ -157,8 +157,8 @@ export default function TrashView({
           )}
 
           {trashedSubjects.length > 0 && (
-            <section className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-2">
-              <h2 className="text-xs font-mono uppercase tracking-widest text-text-secondary">
+            <section className="flex flex-col gap-2">
+              <h2 className="px-1 text-xs font-mono uppercase tracking-widest text-text-secondary">
                 Deleted Subjects
               </h2>
               {trashedSubjects.map((sub) => {
@@ -168,7 +168,7 @@ export default function TrashView({
                 return (
                   <div
                     key={sub.id}
-                    className="bg-bg-secondary border border-border-default rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
                     <div>
                       <div className="font-sans font-bold text-text-primary">

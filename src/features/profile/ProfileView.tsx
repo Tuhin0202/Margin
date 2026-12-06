@@ -100,12 +100,10 @@ export default function ProfileView({
           </form>
         </section>
 
-        <section className="md:col-span-5 bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-bg-secondary border border-border-default flex items-center justify-center text-text-primary">
-              <User size={16} />
-            </div>
-            <h2 className="font-sans text-base font-bold text-text-primary">
+        <section className="md:col-span-5 flex flex-col justify-start gap-2 px-1 py-2">
+          <div className="flex items-center gap-2">
+            <User size={15} className="text-text-secondary" />
+            <h2 className="font-sans text-sm font-bold text-text-primary">
               Accounts (Coming in v2)
             </h2>
           </div>
@@ -113,7 +111,7 @@ export default function ProfileView({
             In v1, Margin works purely locally with your display name. Account
             registration, sign-in, and multi-device sync will live here in v2.
           </p>
-          <div className="text-[11px] font-mono text-text-tertiary pt-3 border-t border-border-default">
+          <div className="text-[11px] font-mono text-text-tertiary pt-1">
             Status: Local Profile Only
           </div>
         </section>

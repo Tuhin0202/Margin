@@ -15,7 +15,10 @@ import {
   LocalSemester,
   LocalSubject,
 } from '../../domain/types';
-import { getLocalDateInTimezone } from '../../domain/semester/lifecycle';
+import {
+  getIsoWeekday,
+  getLocalDateInTimezone,
+} from '../../domain/semester/lifecycle';
 import {
   addRecurringSlot,
   reorderWeekdaySlots,
@@ -66,7 +69,10 @@ export default function TimetableView({
   onError,
   onNotice,
 }: TimetableViewProps) {
-  const [selectedWeekday, setSelectedWeekday] = useState<IsoWeekday>(1);
+  const todayLocal = getLocalDateInTimezone(semester.timezone);
+  const todayWeekday = getIsoWeekday(todayLocal);
+  const [selectedWeekday, setSelectedWeekday] = useState<IsoWeekday>(todayWeekday);
+  const [slotWeekday, setSlotWeekday] = useState<IsoWeekday>(todayWeekday);
   const [isAddSlotOpen, setIsAddSlotOpen] = useState(false);
   const [slotSubjectId, setSlotSubjectId] = useState<string>('');
   const [slotStartFrom, setSlotStartFrom] = useState<SlotStartFrom>('today');
@@ -103,10 +109,9 @@ export default function TimetableView({
     return grouped;
   }, [slots]);
 
-  const todayLocal = getLocalDateInTimezone(semester.timezone);
-
   const handleOpenAddSlot = () => {
     addSlotAction.reset();
+    setSlotWeekday(selectedWeekday);
     setSlotSubjectId(subjects[0]?.id ?? '');
     setSlotStartFrom('today');
     setSlotRoomOverride('');
@@ -117,12 +122,13 @@ export default function TimetableView({
 
   const handleAddSlot = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!slotSubjectId) return;
+    const resolvedSubjectId = slotSubjectId || subjects[0]?.id || '';
+    if (!resolvedSubjectId) return;
     await addSlotAction.run(async () => {
       const res = await addRecurringSlot({
         semesterId: semester.id,
-        subjectId: slotSubjectId,
-        weekday: selectedWeekday,
+        subjectId: resolvedSubjectId,
+        weekday: slotWeekday,
         startFrom: slotStartFrom,
         roomOverride: slotRoomOverride || null,
         teacherOverride: slotTeacherOverride || null,
@@ -131,9 +137,14 @@ export default function TimetableView({
         onError(res.message);
         return false;
       }
-      const subName = subjectMap.get(slotSubjectId)?.name ?? 'Subject';
-      const dayName = WEEKDAYS.find((w) => w.id === selectedWeekday)?.full ?? '';
-      onNotice(`Added "${subName}" to ${dayName}`);
+      setSelectedWeekday(slotWeekday);
+      const subName = subjectMap.get(resolvedSubjectId)?.name ?? 'Subject';
+      const dayName = WEEKDAYS.find((w) => w.id === slotWeekday)?.full ?? '';
+      if (res.data.generatedCount === 0) {
+        onNotice(`Added "${subName}" to ${dayName} (no dates in semester range)`);
+      } else {
+        onNotice(`Added "${subName}" to ${dayName}`);
+      }
       setTimeout(() => setIsAddSlotOpen(false), 360);
       return true;
     });
@@ -234,16 +245,16 @@ export default function TimetableView({
         </div>
       </div>
 
-      {/* Main Timetable Card */}
-      <section className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-3">
+      {/* Unboxed Timetable Content directly on canvas */}
+      <div className="flex flex-col gap-3">
         {subjects.length === 0 && (
-          <div className="bg-bg-secondary border border-border-default rounded-lg p-5 text-sm text-text-secondary">
-            Add at least one subject in the <strong>Subjects</strong> tab before
-            building your weekly timetable.
-          </div>
+          <p className="text-xs text-text-secondary px-1">
+            Add at least one subject in <strong>Subjects</strong> before building
+            your weekly timetable.
+          </p>
         )}
 
-        {/* Weekday Swipe Tabs & Ordered Slot Panels */}
+        {/* Weekday Swipe Tabs & Ordered Slot Panels (no outer card wrapper) */}
         <SmoothTab
           items={WEEKDAYS.map((day): SwipeTabItem => {
             const daySlots = slotsByWeekday.get(day.id) ?? [];
@@ -254,7 +265,7 @@ export default function TimetableView({
                 <div className="flex flex-col gap-2">
                   {daySlots.length === 0 ? (
                     <EmptyState
-                      surface="embedded"
+                      surface="card"
                       compact
                       icon={<CalendarDays size={15} />}
                       title={`No recurring classes scheduled on ${day.full}.`}
@@ -281,10 +292,10 @@ export default function TimetableView({
                       return (
                         <div
                           key={slot.id}
-                          className="bg-bg-secondary border border-border-default rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                          className="bg-bg-secondary-surface border border-border-default rounded-xl p-3.5 md:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                         >
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <span className="w-8 h-8 rounded-lg bg-bg-secondary-surface border border-border-default flex items-center justify-center font-mono text-xs font-bold text-text-primary shrink-0">
+                            <span className="w-8 h-8 rounded-lg bg-bg-secondary border border-border-default flex items-center justify-center font-mono text-xs font-bold text-text-primary shrink-0">
                               #{index + 1}
                             </span>
                             <div className="min-w-0">
@@ -305,7 +316,7 @@ export default function TimetableView({
                               onClick={() => handleMove(day.id, daySlots, index, -1)}
                               aria-label={`Move ${sub?.name ?? 'slot'} up`}
                               title="Move up"
-                              className="p-2 rounded-full text-text-primary hover:bg-bg-secondary-surface disabled:opacity-25 disabled:pointer-events-none transition-colors cursor-pointer"
+                              className="p-2 rounded-full text-text-primary hover:bg-bg-secondary disabled:opacity-25 disabled:pointer-events-none transition-colors cursor-pointer"
                             >
                               <ArrowUp size={15} />
                             </button>
@@ -315,7 +326,7 @@ export default function TimetableView({
                               onClick={() => handleMove(day.id, daySlots, index, 1)}
                               aria-label={`Move ${sub?.name ?? 'slot'} down`}
                               title="Move down"
-                              className="p-2 rounded-full text-text-primary hover:bg-bg-secondary-surface disabled:opacity-25 disabled:pointer-events-none transition-colors cursor-pointer"
+                              className="p-2 rounded-full text-text-primary hover:bg-bg-secondary disabled:opacity-25 disabled:pointer-events-none transition-colors cursor-pointer"
                             >
                               <ArrowDown size={15} />
                             </button>
@@ -340,10 +351,12 @@ export default function TimetableView({
           value={String(selectedWeekday)}
           onChange={(id) => setSelectedWeekday(Number(id) as IsoWeekday)}
           label="Weekdays"
+          panelClassName="border-0 bg-transparent rounded-none"
+          panelItemClassName="min-h-[180px] p-0"
           activeColor="bg-[#111315] dark:bg-[#F3F4F6]"
           activeTextColor="text-white dark:text-[#111315]"
         />
-      </section>
+      </div>
 
       {/* Add Recurring Slot (Smooth Drawer on mobile, Modal on desktop) */}
       <SmoothDrawer
@@ -351,8 +364,8 @@ export default function TimetableView({
         onOpenChange={setIsAddSlotOpen}
         expanded={showSlotDetails}
         onExpandedChange={setShowSlotDetails}
-        title={`Add Recurring Slot (${WEEKDAYS.find((w) => w.id === selectedWeekday)?.full})`}
-        description="Choose whether to generate Pending classes from today onward or back from the semester start."
+        title={`Add Recurring Slot (${WEEKDAYS.find((w) => w.id === slotWeekday)?.full})`}
+        description="Choose day, subject, and start date for recurring classes."
         detailsLabel="Optional details (Room & Teacher Override)"
         hideDetailsLabel="Hide details"
         wrapInForm
@@ -363,12 +376,36 @@ export default function TimetableView({
               Day
             </p>
             <p className="mt-0.5 font-display text-base leading-6 text-text-primary">
-              {WEEKDAYS.find((w) => w.id === selectedWeekday)?.short}
+              {WEEKDAYS.find((w) => w.id === slotWeekday)?.short}
             </p>
           </div>
         }
         headerFooter={
           <div className="flex flex-col gap-3.5">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[11px] font-mono uppercase text-text-secondary">
+                Day of Week
+              </span>
+              <div className="grid grid-cols-7 gap-1">
+                {WEEKDAYS.map((day) => {
+                  const isActiveDay = slotWeekday === day.id;
+                  return (
+                    <button
+                      key={day.id}
+                      type="button"
+                      onClick={() => setSlotWeekday(day.id)}
+                      aria-pressed={isActiveDay}
+                      className={`py-1.5 rounded-lg border text-[11px] font-mono font-semibold transition-colors cursor-pointer ${isActiveDay
+                        ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
+                        : 'bg-bg-secondary text-text-secondary border-border-default hover:text-text-primary'
+                        }`}
+                    >
+                      {day.short}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="tt-slot-subject"

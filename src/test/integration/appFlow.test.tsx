@@ -252,12 +252,16 @@ describe('Margin v1 App flow', () => {
       ).not.toBeInTheDocument();
     });
 
-    // Add a recurring slot on Today's weekday in Timetable with "Start Today", verify on Dashboard,
-    // then Safe Delete it immediately and confirm it is gone from Dashboard and Calendar
+    // Open Timetable cleanly -> lands on Today's weekday by default; add a recurring slot with "Start Today",
+    // verify immediate reflection on Dashboard Today's Classes & absence of Subject Attendance Summary,
+    // then Safe Delete it and verify What-If zero-overwrite inputs
     fireEvent.click(document.getElementById('nav-timetable')!);
     const jsDay = new Date().getDay();
     const todayShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][jsDay];
-    fireEvent.click(screen.getByRole('tab', { name: new RegExp(`^${todayShort}\\b`, 'i') }));
+    const todayTab = screen.getByRole('tab', {
+      name: new RegExp(`^${todayShort}\\b`, 'i'),
+    });
+    expect(todayTab).toHaveAttribute('aria-selected', 'true');
     fireEvent.click(screen.getByRole('button', { name: /Add Slot/i }));
     const startTodayRadio = await screen.findByRole('radio', { name: /Start Today/i });
     expect(startTodayRadio).toHaveAttribute('aria-checked', 'true');
@@ -274,8 +278,25 @@ describe('Margin v1 App flow', () => {
 
     fireEvent.click(document.getElementById('nav-dashboard')!);
     expect(
+      screen.queryByRole('heading', { name: /Subject Attendance Summary/i })
+    ).not.toBeInTheDocument();
+    expect(
       await screen.findByRole('heading', { name: 'Linear Algebra' }, { timeout: 3000 })
     ).toBeInTheDocument();
+
+    fireEvent.click(document.getElementById('nav-what-if')!);
+    const futureAttendedInput = (await screen.findByLabelText(
+      /Future Attended/i
+    )) as HTMLInputElement;
+    expect(futureAttendedInput.value).toBe('0');
+    fireEvent.focus(futureAttendedInput);
+    fireEvent.change(futureAttendedInput, { target: { value: '05' } });
+    expect(futureAttendedInput.value).toBe('5');
+    fireEvent.change(futureAttendedInput, { target: { value: '50' } });
+    expect(futureAttendedInput.value).toBe('50');
+    fireEvent.change(futureAttendedInput, { target: { value: '' } });
+    fireEvent.blur(futureAttendedInput);
+    expect(futureAttendedInput.value).toBe('0');
 
     fireEvent.click(document.getElementById('nav-timetable')!);
     fireEvent.click(screen.getByRole('tab', { name: new RegExp(`^${todayShort}\\b`, 'i') }));

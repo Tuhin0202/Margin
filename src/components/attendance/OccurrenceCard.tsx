@@ -60,10 +60,10 @@ export function OccurrenceCard({
     ];
 
   return (
-    <div className="bg-bg-secondary border border-border-default rounded-lg p-4 flex flex-col gap-1.5">
+    <div className="bg-bg-secondary-surface border border-border-default rounded-xl p-3.5 md:p-4 flex flex-col gap-2">
       <div className="flex items-start justify-between gap-1">
-        <div className="flex items-start gap-1 min-w-0">
-          <span className="w-7 h-7 rounded-md bg-bg-secondary-surface border border-border-default flex items-center justify-center font-mono text-[11px] font-bold text-text-secondary shrink-0 mt-0.5">
+        <div className="flex items-start gap-2 min-w-0">
+          <span className="w-7 h-7 rounded-md bg-bg-secondary border border-border-default flex items-center justify-center font-mono text-[11px] font-bold text-text-secondary shrink-0 mt-0.5">
             #{orderNumber}
           </span>
           <div className="min-w-0">
@@ -96,7 +96,7 @@ export function OccurrenceCard({
                   onClick={() => setHistoryOpen(!historyOpen)}
                   aria-expanded={historyOpen}
                   aria-label="Toggle edit history"
-                  className="p-1.5 rounded-full text-text-secondary hover:text-text-primary hover:bg-bg-secondary-surface transition-colors cursor-pointer"
+                  className="p-1.5 rounded-full text-text-secondary hover:text-text-primary hover:bg-bg-secondary transition-colors cursor-pointer"
                 >
                   <History size={14} />
                 </button>
@@ -133,7 +133,7 @@ export function OccurrenceCard({
               onClick={() => onToggleStatus(occurrence.id, btn.status)}
               className={`py-2 px-2 rounded-full border text-[11px] font-mono font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-all cursor-pointer ${isActive
                   ? btn.activeClass
-                  : 'bg-bg-secondary-surface text-text-secondary border-border-default hover:text-text-primary hover:border-border-heavy'
+                  : 'bg-bg-secondary text-text-secondary border-border-default hover:text-text-primary hover:border-border-heavy'
                 }`}
             >
               <Icon size={13} />

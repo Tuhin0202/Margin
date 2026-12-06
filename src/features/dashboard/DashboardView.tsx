@@ -4,7 +4,6 @@ import {
   Archive,
   ArrowRight,
   ArrowUpRight,
-  BookOpen,
   CalendarDays,
   Clock,
   Sparkles,
@@ -17,12 +16,9 @@ import {
   LocalSubject,
 } from '../../domain/types';
 import {
-  calculateAttendanceSummary,
   calculateClassesNeeded,
   calculateSemesterOverall,
-  formatAttendancePercentage,
   resolveOverallTarget,
-  resolveSubjectTarget,
 } from '../../domain/attendance/calculations';
 import { getLocalDateInTimezone } from '../../domain/semester/lifecycle';
 import {
@@ -292,12 +288,12 @@ export default function DashboardView({
         );
       })()}
 
-      {/* Bento Row 1: Large Overall Attendance + Pending Work Cards */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
+      {/* Main Dashboard Grid: Mobile shows Overall -> Today's Classes -> Pending; Desktop keeps Overall + Pending Row 1 */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
         {/* Overall Attendance Card */}
-        <section className="lg:col-span-7 bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col justify-between gap-4">
+        <section className="order-1 lg:col-span-7 bg-bg-secondary-surface border border-border-default rounded-xl p-3.5 md:p-5 flex flex-col justify-between gap-3 md:gap-4">
           <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               <span className="w-8 h-8 rounded-md bg-bg-secondary border border-border-default flex items-center justify-center text-text-primary">
                 <TrendingUp size={15} />
               </span>
@@ -315,7 +311,7 @@ export default function DashboardView({
             </span>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-col gap-1">
               <SuperscriptPercent percentage={overall.percentage} />
               <div className="text-xs font-mono text-text-secondary">
@@ -349,8 +345,8 @@ export default function DashboardView({
           </div>
         </section>
 
-        {/* Pending Work Card */}
-        <section className="lg:col-span-5 bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col justify-between gap-4">
+        {/* Pending Work Card (Bottom on mobile, top-right on desktop) */}
+        <section className="order-3 lg:order-2 lg:col-span-5 bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-1">
               <span className="w-8 h-8 rounded-md bg-bg-secondary border border-border-default flex items-center justify-center text-text-primary">
@@ -412,152 +408,79 @@ export default function DashboardView({
             </button>
           </div>
         </section>
-      </div>
-
-      {/* Bento Row 2: Large Today's Classes Card */}
-      <section className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="font-sans text-xl md:text-2xl font-bold text-text-primary">
-              Today&apos;s Classes
-            </h2>
-            <p className="text-xs text-text-secondary mt-0.5">
-              Tap an active status again to revert to Pending.
-            </p>
+        {/* Today's Classes (Right under Overall on mobile, Row 2 on desktop, directly on canvas) */}
+        <section className="order-2 lg:order-3 lg:col-span-12 flex flex-col gap-2.5 pt-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
+            <div>
+              <h2 className="font-sans text-xl md:text-2xl font-bold text-text-primary">
+                Today&apos;s Classes
+              </h2>
+              <p className="text-xs text-text-secondary mt-0.5">
+                Tap an active status again to revert to Pending.
+              </p>
+            </div>
+            {subjects.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  extraAction.reset();
+                  setExtraSubjectId(subjects[0]?.id ?? '');
+                  setExtraStatus('Pending');
+                  setShowExtraDetails(false);
+                  setIsExtraOpen(true);
+                }}
+                className="px-4 py-2 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
+              >
+                <Sparkles size={13} />
+                Add Extra Class (Today)
+              </button>
+            )}
           </div>
-          {subjects.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                extraAction.reset();
-                setExtraSubjectId(subjects[0]?.id ?? '');
-                setExtraStatus('Pending');
-                setShowExtraDetails(false);
-                setIsExtraOpen(true);
+
+          {todayOccurrences.length === 0 ? (
+            <EmptyState
+              surface="card"
+              compact
+              icon={<CalendarDays size={15} />}
+              title={`No classes scheduled for today (${todayLocal})`}
+              description="Configure your weekly schedule in Timetable or add a one-time Extra class."
+              primaryAction={{
+                label: 'Open Timetable',
+                icon: <ArrowUpRight size={13} />,
+                onClick: () => onNavigate('timetable'),
               }}
-              className="px-4 py-2 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] text-xs font-semibold flex items-center gap-1.5 hover:opacity-90 cursor-pointer"
-            >
-              <Sparkles size={13} />
-              Add Extra Class (Today)
-            </button>
+              secondaryAction={
+                subjects.length > 0
+                  ? {
+                    label: 'Log extra class',
+                    icon: <Sparkles size={13} />,
+                    onClick: () => {
+                      extraAction.reset();
+                      setExtraSubjectId(subjects[0]?.id ?? '');
+                      setExtraStatus('Pending');
+                      setShowExtraDetails(false);
+                      setIsExtraOpen(true);
+                    },
+                  }
+                  : undefined
+              }
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {todayOccurrences.map((occ, idx) => (
+                <OccurrenceCard
+                  key={occ.id}
+                  occurrence={occ}
+                  subject={subjectMap.get(occ.subjectId)}
+                  orderNumber={idx + 1}
+                  showBadges={false}
+                  onToggleStatus={handleToggleStatus}
+                />
+              ))}
+            </div>
           )}
-        </div>
-
-        {todayOccurrences.length === 0 ? (
-          <EmptyState
-            surface="embedded"
-            compact
-            icon={<CalendarDays size={15} />}
-            title={`No classes scheduled for today (${todayLocal})`}
-            description="Configure your weekly schedule in Timetable or add a one-time Extra class."
-            primaryAction={{
-              label: 'Open Timetable',
-              icon: <ArrowUpRight size={13} />,
-              onClick: () => onNavigate('timetable'),
-            }}
-            secondaryAction={
-              subjects.length > 0
-                ? {
-                  label: 'Log extra class',
-                  icon: <Sparkles size={13} />,
-                  onClick: () => {
-                    extraAction.reset();
-                    setExtraSubjectId(subjects[0]?.id ?? '');
-                    setExtraStatus('Pending');
-                    setShowExtraDetails(false);
-                    setIsExtraOpen(true);
-                  },
-                }
-                : undefined
-            }
-          />
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-            {todayOccurrences.map((occ, idx) => (
-              <OccurrenceCard
-                key={occ.id}
-                occurrence={occ}
-                subject={subjectMap.get(occ.subjectId)}
-                orderNumber={idx + 1}
-                showBadges={false}
-                onToggleStatus={handleToggleStatus}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Bento Row 3: Large Subject Attendance Summary Card */}
-      <section className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-sans text-xl md:text-2xl font-bold text-text-primary">
-            Subject Attendance Summary
-          </h2>
-          <button
-            type="button"
-            onClick={() => onNavigate('subjects')}
-            className="px-3.5 py-1.5 rounded-full bg-bg-secondary border border-border-default hover:border-border-heavy text-xs font-semibold text-text-primary inline-flex items-center gap-1 cursor-pointer"
-          >
-            Manage Subjects
-            <ArrowUpRight size={13} />
-          </button>
-        </div>
-
-        {subjects.length === 0 ? (
-          <EmptyState
-            surface="embedded"
-            compact
-            icon={<BookOpen size={15} />}
-            title="No subjects yet"
-            description="Head to Subjects to add your courses and set attendance targets."
-            primaryAction={{
-              label: 'Add Subjects',
-              icon: <ArrowUpRight size={13} />,
-              onClick: () => onNavigate('subjects'),
-            }}
-          />
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-            {subjects.map((sub) => {
-              const target = resolveSubjectTarget(sub, semester);
-              const subSummary = calculateAttendanceSummary(
-                activeOccurrences.filter((o) => o.subjectId === sub.id),
-                target
-              );
-              return (
-                <div
-                  key={sub.id}
-                  className="bg-bg-secondary border border-border-default rounded-lg p-3.5 flex flex-col gap-1"
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="font-sans font-bold text-sm text-text-primary truncate">
-                      {sub.name}
-                    </span>
-                    <span
-                      className={`text-xs font-mono font-bold tabular-nums ${subSummary.meetsTarget === null
-                        ? 'text-text-secondary'
-                        : subSummary.meetsTarget
-                          ? 'text-emerald-700 dark:text-emerald-400'
-                          : 'text-red-600 dark:text-red-400'
-                        }`}
-                    >
-                      {formatAttendancePercentage(subSummary.percentage)}
-                    </span>
-                  </div>
-                  <div className="text-[11px] font-mono text-text-secondary flex justify-between">
-                    <span>
-                      {subSummary.total > 0
-                        ? `${subSummary.attended}/${subSummary.total} counted`
-                        : 'No counted classes'}
-                    </span>
-                    <span>Target {target.toFixed(0)}%</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+        </section>
+      </div>
 
       {/* Add Extra Class (Smooth Drawer on mobile, Modal on desktop) */}
       <AddExtraClassDrawer

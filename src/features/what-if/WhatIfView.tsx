@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Calculator, CheckCircle, AlertTriangle, RotateCcw } from 'lucide-react';
 import { LocalOccurrence, LocalSemester, LocalSubject } from '../../domain/types';
 import {
@@ -14,6 +14,68 @@ import {
   SegmentedTickBar,
   SuperscriptPercent,
 } from '../../components/ui/BentoMetrics';
+
+interface SimulatorNumberInputProps {
+  id: string;
+  value: number;
+  max?: number;
+  onValueChange: (val: number) => void;
+  className?: string;
+}
+
+function SimulatorNumberInput({
+  id,
+  value,
+  max = 1000,
+  onValueChange,
+  className,
+}: SimulatorNumberInputProps) {
+  const [rawText, setRawText] = useState(() => String(value));
+  const isFocusedRef = useRef(false);
+
+  useEffect(() => {
+    if (!isFocusedRef.current) {
+      setRawText(String(value));
+    } else if (value === 0 && rawText !== '' && rawText !== '0') {
+      setRawText('0');
+    }
+  }, [value, rawText]);
+
+  return (
+    <input
+      id={id}
+      type="text"
+      inputMode="numeric"
+      pattern="[0-9]*"
+      value={rawText}
+      onFocus={(e) => {
+        isFocusedRef.current = true;
+        e.currentTarget.select();
+      }}
+      onBlur={() => {
+        isFocusedRef.current = false;
+        setRawText(String(value));
+      }}
+      onChange={(e) => {
+        let digits = e.target.value.replace(/\D/g, '');
+        if (digits === '') {
+          setRawText('');
+          onValueChange(0);
+          return;
+        }
+        if (rawText === '0' && digits.length === 2) {
+          digits = digits[0] === '0' ? digits.slice(1) : digits[0];
+        } else {
+          digits = digits.replace(/^0+(?=\d)/, '');
+        }
+        const clamped = Math.min(max, Math.max(0, Number(digits)));
+        setRawText(String(clamped));
+        onValueChange(clamped);
+      }}
+      className={className}
+    />
+  );
+}
 
 interface WhatIfViewProps {
   semester: LocalSemester;
@@ -108,13 +170,13 @@ export default function WhatIfView({
         </h1>
       </div>
 
-      {/* Scope Selector Card */}
-      <div className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-1">
+      {/* Unboxed Calculation Scope Controls directly on canvas */}
+      <div className="flex flex-col gap-2.5 px-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-mono uppercase tracking-widest text-text-secondary">
-            Select Calculation Scope
+            Calculation Scope
           </span>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <label
               htmlFor="whatif-target"
               className="text-xs font-mono text-text-secondary"
@@ -134,18 +196,18 @@ export default function WhatIfView({
                   : baseSummary.targetPct
               )}
               onChange={(e) => setCustomTargetOverride(e.target.value)}
-              className="w-24 bg-bg-secondary border border-border-default rounded-full px-3 py-1 text-xs font-mono text-text-primary"
+              className="w-24 bg-bg-secondary-surface border border-border-default rounded-full px-3 py-1 text-xs font-mono text-text-primary"
             />
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-1">
+        <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
             onClick={() => setScope('overall')}
             className={`px-4 py-2 rounded-full border text-xs font-mono cursor-pointer ${scope === 'overall'
               ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6] font-bold'
-              : 'bg-bg-secondary text-text-secondary border-border-default hover:text-text-primary'
+              : 'bg-bg-secondary-surface text-text-secondary border-border-default hover:text-text-primary'
               }`}
           >
             Overall Semester
@@ -157,7 +219,7 @@ export default function WhatIfView({
               onClick={() => setScope(sub.id)}
               className={`px-4 py-2 rounded-full border text-xs font-mono cursor-pointer ${scope === sub.id
                 ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6] font-bold'
-                : 'bg-bg-secondary text-text-secondary border-border-default hover:text-text-primary'
+                : 'bg-bg-secondary-surface text-text-secondary border-border-default hover:text-text-primary'
                 }`}
             >
               {sub.name}
@@ -261,15 +323,10 @@ export default function WhatIfView({
               >
                 Future Attended
               </label>
-              <input
+              <SimulatorNumberInput
                 id="whatif-future-attended"
-                type="number"
-                min={0}
-                max={1000}
                 value={futureAttended}
-                onChange={(e) =>
-                  setFutureAttended(Math.max(0, Math.floor(Number(e.target.value))))
-                }
+                onValueChange={setFutureAttended}
                 className="bg-transparent text-xl font-mono font-bold text-text-primary focus:outline-none"
               />
             </div>
@@ -280,15 +337,10 @@ export default function WhatIfView({
               >
                 Future Missed
               </label>
-              <input
+              <SimulatorNumberInput
                 id="whatif-future-missed"
-                type="number"
-                min={0}
-                max={1000}
                 value={futureMissed}
-                onChange={(e) =>
-                  setFutureMissed(Math.max(0, Math.floor(Number(e.target.value))))
-                }
+                onValueChange={setFutureMissed}
                 className="bg-transparent text-xl font-mono font-bold text-text-primary focus:outline-none"
               />
             </div>
@@ -299,15 +351,10 @@ export default function WhatIfView({
               >
                 Future Off (Excluded)
               </label>
-              <input
+              <SimulatorNumberInput
                 id="whatif-future-off"
-                type="number"
-                min={0}
-                max={1000}
                 value={futureOff}
-                onChange={(e) =>
-                  setFutureOff(Math.max(0, Math.floor(Number(e.target.value))))
-                }
+                onValueChange={setFutureOff}
                 className="bg-transparent text-xl font-mono font-bold text-text-secondary focus:outline-none"
               />
             </div>
