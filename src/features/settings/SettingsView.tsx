@@ -27,6 +27,7 @@ import ParticleButton, {
   useParticleAction,
 } from '../../components/ui/ParticleButton';
 import SwitchButton from '../../components/ui/SwitchButton';
+import TimezoneSelect from '../../components/ui/TimezoneSelect';
 import UndoButton from '../../components/ui/UndoButton';
 
 interface SettingsViewProps {
@@ -302,6 +303,7 @@ export default function SettingsView({
           <button
             type="button"
             onClick={() => {
+              createSemAction.reset();
               setNewName(presets[0].defaultName);
               setNewStart(presets[0].startDate);
               setNewEnd(presets[0].endDate);
@@ -395,6 +397,7 @@ export default function SettingsView({
               <button
                 type="button"
                 onClick={() => {
+                  duplicateSemAction.reset();
                   setDupName(`${activeSemester.name} (Copy)`);
                   setDupStart(presets[1].startDate);
                   setDupEnd(presets[1].endDate);
@@ -469,13 +472,10 @@ export default function SettingsView({
                 >
                   Semester Timezone (IANA)
                 </label>
-                <input
+                <TimezoneSelect
                   id="edit-sem-tz"
-                  type="text"
-                  required
                   value={editTz}
-                  onChange={(e) => setEditTz(e.target.value)}
-                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm font-mono text-text-primary focus:outline-none focus:border-text-primary"
+                  onValueChange={setEditTz}
                 />
               </div>
             </div>
@@ -636,13 +636,12 @@ export default function SettingsView({
             Used when creating new semesters. Changing this does not affect existing
             semesters.
           </p>
-          <form onSubmit={handleSaveDefaultTimezone} className="flex flex-col gap-2">
-            <input
-              aria-label="App default timezone"
-              type="text"
+          <form onSubmit={handleSaveDefaultTimezone} className="flex flex-col gap-2.5">
+            <TimezoneSelect
+              id="app-default-tz"
+              ariaLabel="App default timezone"
               value={appDefaultTz}
-              onChange={(e) => setAppDefaultTz(e.target.value)}
-              className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm font-mono text-text-primary focus:outline-none focus:border-text-primary"
+              onValueChange={setAppDefaultTz}
             />
             <ParticleButton
               type="submit"
@@ -772,7 +771,7 @@ export default function SettingsView({
                 />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="create-sem-tz"
@@ -780,13 +779,11 @@ export default function SettingsView({
                 >
                   Timezone
                 </label>
-                <input
+                <TimezoneSelect
                   id="create-sem-tz"
-                  type="text"
-                  required
                   value={newTz}
-                  onChange={(e) => setNewTz(e.target.value)}
-                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
+                  onValueChange={setNewTz}
+                  showPreview={false}
                 />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -886,13 +883,11 @@ export default function SettingsView({
               >
                 Timezone
               </label>
-              <input
+              <TimezoneSelect
                 id="dup-sem-tz"
-                type="text"
-                required
                 value={dupTz}
-                onChange={(e) => setDupTz(e.target.value)}
-                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
+                onValueChange={setDupTz}
+                showPreview={false}
               />
           </div>
           <ParticleButton

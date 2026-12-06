@@ -95,6 +95,8 @@ export interface SelectProps {
   value?: string | null;
   defaultValue?: string | null;
   onValueChange?: (value: string) => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   items?: readonly SelectOptionItem[];
   disabled?: boolean;
   name?: string;
@@ -106,6 +108,8 @@ export function Select({
   value: controlledValue,
   defaultValue = null,
   onValueChange,
+  open: controlledOpen,
+  onOpenChange,
   items,
   disabled = false,
   name,
@@ -115,8 +119,22 @@ export function Select({
   const [uncontrolledValue, setUncontrolledValue] = useState<string | null>(
     defaultValue
   );
-  const [open, setOpenState] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isOpenControlled = controlledOpen !== undefined;
+  const open = isOpenControlled ? controlledOpen : uncontrolledOpen;
   const [highlightedValue, setHighlightedValue] = useState<string | null>(null);
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
+
+  const updateOpen = useCallback(
+    (next: boolean) => {
+      if (!isOpenControlled) {
+        setUncontrolledOpen(next);
+      }
+      onOpenChangeRef.current?.(next);
+    },
+    [isOpenControlled]
+  );
 
   const isControlled = controlledValue !== undefined;
   const currentValue = isControlled ? controlledValue : uncontrolledValue;
@@ -143,7 +161,7 @@ export function Select({
   const setOpen = useCallback(
     (next: boolean) => {
       if (disabled) return;
-      setOpenState(next);
+      updateOpen(next);
       if (next) {
         setHighlightedValue(
           currentValue !== null && orderedValues.includes(currentValue)
@@ -152,7 +170,7 @@ export function Select({
         );
       }
     },
-    [disabled, currentValue, orderedValues]
+    [disabled, updateOpen, currentValue, orderedValues]
   );
 
   const selectValue = useCallback(
@@ -163,10 +181,10 @@ export function Select({
       if (next !== null) {
         onValueChange?.(next);
       }
-      setOpenState(false);
+      updateOpen(false);
       triggerRef.current?.focus();
     },
-    [isControlled, onValueChange]
+    [isControlled, onValueChange, updateOpen]
   );
 
   useEffect(() => {
@@ -177,14 +195,14 @@ export function Select({
       if (!target) return;
       if (triggerRef.current?.contains(target)) return;
       if (contentRef.current?.contains(target)) return;
-      setOpenState(false);
+      updateOpen(false);
     };
 
     const handleEscape = (e: globalThis.KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        setOpenState(false);
+        updateOpen(false);
         triggerRef.current?.focus();
       }
     };
@@ -195,7 +213,7 @@ export function Select({
       document.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('keydown', handleEscape, true);
     };
-  }, [open]);
+  }, [open, updateOpen]);
 
   const moveHighlight = useCallback(
     (delta: number) => {
@@ -246,14 +264,14 @@ export function Select({
         if (highlightedValue !== null) {
           selectValue(highlightedValue);
         } else {
-          setOpenState(false);
+          updateOpen(false);
         }
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        setOpenState(false);
+        updateOpen(false);
       }
     },
-    [disabled, open, setOpen, moveHighlight, orderedValues, highlightedValue, selectValue]
+    [disabled, open, setOpen, updateOpen, moveHighlight, orderedValues, highlightedValue, selectValue]
   );
 
   return (
@@ -372,12 +390,14 @@ export function SelectValue({
 export interface SelectContentProps {
   className?: string;
   align?: 'start' | 'end';
+  stickyHeader?: ReactNode;
   children: ReactNode;
 }
 
 export function SelectContent({
   className,
   align = 'start',
+  stickyHeader,
   children,
 }: SelectContentProps) {
   const { open, listboxId, triggerRef, contentRef } =
@@ -427,12 +447,19 @@ export function SelectContent({
       });
     };
 
+    const handleScroll = (e: Event) => {
+      if (e.target instanceof Node && contentRef.current?.contains(e.target)) {
+        return;
+      }
+      updatePosition();
+    };
+
     updatePosition();
     window.addEventListener('resize', updatePosition);
-    window.addEventListener('scroll', updatePosition, true);
+    window.addEventListener('scroll', handleScroll, true);
     return () => {
       window.removeEventListener('resize', updatePosition);
-      window.removeEventListener('scroll', updatePosition, true);
+      window.removeEventListener('scroll', handleScroll, true);
     };
   }, [open, align, triggerRef, contentRef]);
 
@@ -472,6 +499,11 @@ export function SelectContent({
             className
           )}
         >
+          {stickyHeader && (
+            <div className="sticky top-0 z-10 -mx-1.5 -mt-1.5 mb-1 border-b border-border-default bg-bg-secondary-surface p-1.5">
+              {stickyHeader}
+            </div>
+          )}
           {children}
         </motion.div>
       )}

@@ -6,6 +6,7 @@ import { loadSampleSemester } from '../../services/sample/loadSampleSemester';
 import ParticleButton, {
   useParticleAction,
 } from '../../components/ui/ParticleButton';
+import TimezoneSelect from '../../components/ui/TimezoneSelect';
 
 interface OnboardingViewProps {
   defaultTimezone: string;
@@ -176,13 +177,10 @@ export default function OnboardingView({
             >
               Semester Timezone (IANA)
             </label>
-            <input
+            <TimezoneSelect
               id="onboard-tz"
-              type="text"
-              required
               value={timezone}
-              onChange={(e) => setTimezone(e.target.value)}
-              className="bg-bg-secondary border border-border-default rounded px-4 py-2.5 text-sm font-mono text-text-primary focus:outline-none focus:border-text-primary"
+              onValueChange={setTimezone}
             />
           </div>
           <div className="flex flex-col gap-1.5">

@@ -8,6 +8,12 @@ import {
   isTrashExpired,
 } from '../../domain/semester/lifecycle';
 import {
+  formatTimezoneLocalPreview,
+  getAvailableTimezones,
+  getTimezoneOptions,
+  getUtcOffsetInfo,
+} from '../../domain/semester/timezones';
+import {
   generateOccurrencesForSlot,
   reconcileOccurrencesForDateRange,
 } from '../../domain/recurrence/engine';
@@ -184,5 +190,27 @@ describe('recurrence generation and date-range reconciliation', () => {
       removedUntouched: 1,
       preservedOutOfRange: 2,
     });
+  });
+
+  it('lists real IANA timezones with normalized UTC offsets and previews', () => {
+    const zones = getAvailableTimezones(['Asia/Kolkata']);
+    expect(zones).toContain('UTC');
+    expect(zones).toContain('Asia/Kolkata');
+
+    const kolkata = getUtcOffsetInfo(
+      'Asia/Kolkata',
+      new Date('2026-08-01T12:00:00Z')
+    );
+    expect(kolkata.offsetLabel).toBe('UTC+05:30');
+    expect(kolkata.offsetMinutes).toBe(330);
+
+    const utc = getUtcOffsetInfo('UTC', new Date('2026-08-01T12:00:00Z'));
+    expect(utc.offsetLabel).toBe('UTC+00:00');
+    expect(utc.offsetMinutes).toBe(0);
+
+    const options = getTimezoneOptions(['Asia/Kolkata']);
+    expect(options.length).toBeGreaterThanOrEqual(20);
+    expect(options.some((o) => o.id === 'Asia/Kolkata')).toBe(true);
+    expect(formatTimezoneLocalPreview('Asia/Kolkata')).not.toBe('');
   });
 });

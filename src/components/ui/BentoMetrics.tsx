@@ -49,7 +49,7 @@ export function SegmentedTickBar({
         {Array.from({ length: ticks }).map((_, idx) => (
           <span
             key={idx}
-            className="w-[1px] h-4 bg-black/10 dark:bg-white/15 rounded-full"
+            className="w-[1px] h-4 bg-black/10 dark:bg-white/12 rounded-full"
           />
         ))}
       </div>
@@ -57,7 +57,7 @@ export function SegmentedTickBar({
       {/* Mint highlight wash + obsidian bar */}
       {clamped > 0 && (
         <div
-          className="relative h-6 rounded bg-[#86EFAC]/70 transition-all duration-500 flex items-center"
+          className="relative h-6 rounded bg-[#86EFAC]/70 dark:bg-[#4ADE80]/85 dark:shadow-[0_0_14px_-2px_rgba(74,222,128,0.32)] transition-all duration-500 flex items-center"
           style={{ width: `${Math.max(4, clamped)}%` }}
         >
           <span className="h-full w-3 rounded bg-[#111315] dark:bg-[#F3F4F6] shrink-0" />
