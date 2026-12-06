@@ -5,7 +5,6 @@ import {
   Bell,
   CheckCircle2,
   Clock,
-  ArrowRight,
 } from 'lucide-react';
 import {
   LocalOccurrence,
@@ -25,6 +24,10 @@ import {
 } from '../../domain/semester/lifecycle';
 import { NavTab } from '../../components/Sidebar';
 import { EmptyState } from '../../components/ui/EmptyState';
+import {
+  NotificationStack,
+  type StackNotification,
+} from '../../components/ui/NotificationStack';
 
 interface NotificationsViewProps {
   semester: LocalSemester | null;
@@ -47,6 +50,8 @@ export default function NotificationsView({
       title: string;
       body: string;
       ctaLabel: string;
+      timeLabel: string;
+      appLabel: string;
       targetTab: NavTab;
     }[] = [];
 
@@ -62,6 +67,8 @@ export default function NotificationsView({
       list.push({
         id: 'pending-due',
         tone: 'warning',
+        appLabel: 'Catch-up',
+        timeLabel: 'Today',
         title: `${pendingDue} Pending class${pendingDue === 1 ? '' : 'es'} up to today`,
         body: `Review and mark unresolved Pending occurrences in ${semester.name}. Pending classes do not affect calculations until marked.`,
         ctaLabel: 'Review in Calendar',
@@ -75,6 +82,8 @@ export default function NotificationsView({
       list.push({
         id: 'overall-low',
         tone: 'danger',
+        appLabel: 'Overall',
+        timeLabel: `${overallTarget.toFixed(0)}% goal`,
         title: `Overall attendance below ${overallTarget.toFixed(2)}%`,
         body: `Currently at ${formatAttendancePercentage(overall.percentage)} (${overall.attended}/${overall.total} counted classes).`,
         ctaLabel: 'Open What-If',
@@ -92,6 +101,8 @@ export default function NotificationsView({
         list.push({
           id: `sub-low-${sub.id}`,
           tone: 'danger',
+          appLabel: 'Subject',
+          timeLabel: `${target.toFixed(0)}% goal`,
           title: `${sub.name} is below ${target.toFixed(0)}%`,
           body: `Current attendance is ${formatAttendancePercentage(summary.percentage)} (${summary.attended}/${summary.total} counted).`,
           ctaLabel: 'View Subjects',
@@ -105,6 +116,8 @@ export default function NotificationsView({
       list.push({
         id: 'sem-archived',
         tone: 'info',
+        appLabel: 'Semester',
+        timeLabel: 'Archived',
         title: `${semester.name} is Archived`,
         body: 'Archived semesters remain viewable, editable, and exportable. You can reopen it for 24 hours in Settings.',
         ctaLabel: 'Open Settings',
@@ -114,6 +127,8 @@ export default function NotificationsView({
       list.push({
         id: 'sem-reopened',
         tone: 'info',
+        appLabel: 'Semester',
+        timeLabel: '24h window',
         title: `${semester.name} is in a 24-hour Reopen window`,
         body: `It will automatically re-archive at ${new Date(lifecycle.autoArchiveAt).toLocaleString()}.`,
         ctaLabel: 'Manage in Settings',
@@ -123,6 +138,53 @@ export default function NotificationsView({
 
     return list;
   }, [semester, subjects, occurrences]);
+
+  const stackNotifications = useMemo<StackNotification[]>(
+    () =>
+      alerts.map((item) => {
+        const Icon =
+          item.tone === 'warning'
+            ? Clock
+            : item.tone === 'danger'
+              ? AlertTriangle
+              : item.id === 'sem-archived'
+                ? Archive
+                : Bell;
+        const iconTileClass =
+          item.tone === 'danger'
+            ? 'bg-red-500 text-white'
+            : item.tone === 'warning'
+              ? 'bg-amber-500 text-white'
+              : 'bg-sky-500 text-white';
+
+        return {
+          id: item.id,
+          app: item.appLabel,
+          title: item.title,
+          body: item.body,
+          time: item.timeLabel,
+          icon: (
+            <span
+              className={`flex size-8 items-center justify-center rounded-lg ${iconTileClass}`}
+            >
+              <Icon className="size-4" />
+            </span>
+          ),
+          actionLabel: item.ctaLabel,
+          onAction: () => onNavigate(item.targetTab),
+        };
+      }),
+    [alerts, onNavigate]
+  );
+
+  const emptyStateNode = (
+    <EmptyState
+      surface="card"
+      icon={<CheckCircle2 size={16} />}
+      title="All caught up"
+      description="No pending catch-up classes or low-attendance alerts right now. More notification preferences and history will be added in v2."
+    />
+  );
 
   return (
     <div className="flex flex-col gap-2">
@@ -136,62 +198,14 @@ export default function NotificationsView({
       </div>
 
       {alerts.length === 0 ? (
-        <EmptyState
-          surface="card"
-          icon={<CheckCircle2 size={16} />}
-          title="All caught up"
-          description="No pending catch-up classes or low-attendance alerts right now. More notification preferences and history will be added in v2."
-        />
+        emptyStateNode
       ) : (
-        <div className="flex flex-col gap-2">
-          {alerts.map((item) => {
-            const Icon =
-              item.tone === 'warning'
-                ? Clock
-                : item.tone === 'danger'
-                  ? AlertTriangle
-                  : item.id === 'sem-archived'
-                    ? Archive
-                    : Bell;
-            const iconClass =
-              item.tone === 'danger'
-                ? 'bg-red-50 text-red-600 border-red-200 dark:bg-red-950/50 dark:text-red-400 dark:border-red-500/35'
-                : item.tone === 'warning'
-                  ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-500/35'
-                  : 'bg-bg-secondary text-text-primary border-border-default';
-
-            return (
-              <div
-                key={item.id}
-                className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-              >
-                <div className="flex items-start gap-2.5">
-                  <div
-                    className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${iconClass}`}
-                  >
-                    <Icon size={17} />
-                  </div>
-                  <div>
-                    <h2 className="font-sans text-base font-bold text-text-primary">
-                      {item.title}
-                    </h2>
-                    <p className="text-xs text-text-secondary mt-0.5 leading-relaxed">
-                      {item.body}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => onNavigate(item.targetTab)}
-                  className="px-4 py-2 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 self-start sm:self-center hover:opacity-90 cursor-pointer"
-                >
-                  {item.ctaLabel}
-                  <ArrowRight size={13} />
-                </button>
-              </div>
-            );
-          })}
-        </div>
+        <NotificationStack
+          notifications={stackNotifications}
+          heading="Active Alerts"
+          emptyState={emptyStateNode}
+          className="max-w-2xl"
+        />
       )}
     </div>
   );
