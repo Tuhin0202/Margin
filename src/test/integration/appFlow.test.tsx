@@ -195,6 +195,16 @@ describe('Margin v1 App flow', () => {
     expect(archiveBtn).toHaveAttribute('data-phase', 'idle');
     expect(await screen.findByText('Archive cancelled.')).toBeInTheDocument();
 
+    // Verify Trash Semester opens an in-app themed Modal instead of window.confirm
+    fireEvent.click(screen.getByRole('button', { name: /Trash semester/i }));
+    expect(
+      await screen.findByRole('dialog', { name: /Move Semester to Trash/i })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
+    expect(
+      screen.queryByRole('dialog', { name: /Move Semester to Trash/i })
+    ).not.toBeInTheDocument();
+
     // Open Timetable page and verify SmoothTab weekday switcher works
     fireEvent.click(document.getElementById('nav-timetable')!);
     const weekdayTabs = await screen.findByRole('tablist', { name: 'Weekdays' });
