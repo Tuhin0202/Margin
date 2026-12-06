@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Calculator, CheckCircle, AlertTriangle, RotateCcw } from 'lucide-react';
 import { LocalOccurrence, LocalSemester, LocalSubject } from '../../domain/types';
 import {
@@ -6,11 +6,14 @@ import {
   calculateAttendanceSummary,
   calculateClassesNeeded,
   calculateSemesterOverall,
-  formatAttendancePercentage,
   resolveOverallTarget,
   resolveSubjectTarget,
   simulateWhatIfScenario,
 } from '../../domain/attendance/calculations';
+import {
+  SegmentedTickBar,
+  SuperscriptPercent,
+} from '../../components/ui/BentoMetrics';
 
 interface WhatIfViewProps {
   semester: LocalSemester;
@@ -95,26 +98,26 @@ export default function WhatIfView({
   );
 
   return (
-    <div className="flex flex-col gap-6 max-w-5xl">
-      <div>
-        <h1 className="font-sans text-3xl md:text-5xl font-black tracking-tight text-white">
+    <div className="flex flex-col gap-2">
+      <div className="px-1 pb-1">
+        <span className="text-xs font-mono text-text-secondary">
+          Uses exact semester rules without altering saved records
+        </span>
+        <h1 className="font-sans text-3xl md:text-5xl font-bold tracking-tight text-text-primary mt-1">
           What-If Calculator
         </h1>
-        <p className="text-sm text-zinc-400 font-sans mt-1">
-          Uses exact semester rules without altering your saved attendance records.
-        </p>
       </div>
 
-      {/* Scope Selector */}
-      <div className="bg-bg-secondary-surface border border-border-default rounded-2xl p-5 flex flex-col gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span className="text-xs font-mono uppercase tracking-widest text-zinc-400">
+      {/* Scope Selector Card */}
+      <div className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <span className="text-xs font-mono uppercase tracking-widest text-text-secondary">
             Select Calculation Scope
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
             <label
               htmlFor="whatif-target"
-              className="text-xs font-mono text-zinc-400"
+              className="text-xs font-mono text-text-secondary"
             >
               Target %:
             </label>
@@ -131,20 +134,19 @@ export default function WhatIfView({
                   : baseSummary.targetPct
               )}
               onChange={(e) => setCustomTargetOverride(e.target.value)}
-              className="w-24 bg-bg-primary border border-border-default rounded-lg px-2.5 py-1 text-xs font-mono text-white"
+              className="w-24 bg-bg-secondary border border-border-default rounded-full px-3 py-1 text-xs font-mono text-text-primary"
             />
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1">
           <button
             type="button"
             onClick={() => setScope('overall')}
-            className={`px-4 py-2 rounded-full border text-xs font-mono cursor-pointer ${
-              scope === 'overall'
-                ? 'bg-white text-black border-white font-bold'
-                : 'bg-bg-primary text-zinc-300 border-border-default hover:border-white'
-            }`}
+            className={`px-4 py-2 rounded-full border text-xs font-mono cursor-pointer ${scope === 'overall'
+                ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6] font-bold'
+                : 'bg-bg-secondary text-text-secondary border-border-default hover:text-text-primary'
+              }`}
           >
             Overall Semester
           </button>
@@ -153,11 +155,10 @@ export default function WhatIfView({
               key={sub.id}
               type="button"
               onClick={() => setScope(sub.id)}
-              className={`px-4 py-2 rounded-full border text-xs font-mono cursor-pointer ${
-                scope === sub.id
-                  ? 'bg-white text-black border-white font-bold'
-                  : 'bg-bg-primary text-zinc-300 border-border-default hover:border-white'
-              }`}
+              className={`px-4 py-2 rounded-full border text-xs font-mono cursor-pointer ${scope === sub.id
+                  ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6] font-bold'
+                  : 'bg-bg-secondary text-text-secondary border-border-default hover:text-text-primary'
+                }`}
             >
               {sub.name}
             </button>
@@ -165,35 +166,37 @@ export default function WhatIfView({
         </div>
       </div>
 
-      {/* Current Baseline & Insights */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-bg-secondary-surface border border-border-default rounded-2xl p-5">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+      {/* KPI Row: Current, Needed, Allowed */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+        <div className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-text-tertiary">
             Current Standing
           </div>
-          <div className="text-3xl font-black font-mono text-white mt-2">
-            {baseSummary.state === 'no_counted_classes'
-              ? 'No counted classes'
-              : formatAttendancePercentage(baseSummary.percentage)}
+          <div className="mt-2">
+            <SuperscriptPercent
+              percentage={baseSummary.percentage}
+              sizeClass="text-4xl"
+              supClass="text-lg"
+            />
           </div>
-          <div className="text-xs font-mono text-zinc-400 mt-1">
+          <div className="text-xs font-mono text-text-secondary mt-2">
             {baseSummary.attended} Attended / {baseSummary.missed} Missed (Target{' '}
             {effectiveTarget.toFixed(2)}%)
           </div>
         </div>
 
-        <div className="bg-bg-secondary-surface border border-border-default rounded-2xl p-5">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+        <div className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-text-tertiary">
             Classes Needed to Reach Target
           </div>
-          <div className="text-2xl font-black font-mono text-white mt-2">
+          <div className="text-2xl font-bold font-mono text-text-primary mt-2">
             {classesNeeded.alreadyMet
               ? '0 (Target met)'
               : !classesNeeded.possible
                 ? 'Impossible'
                 : `${classesNeeded.needed} consecutive`}
           </div>
-          <div className="text-xs text-zinc-400 mt-1">
+          <div className="text-xs text-text-secondary mt-2">
             {!classesNeeded.possible
               ? '100% target cannot be reached once a class has been missed.'
               : classesNeeded.alreadyMet
@@ -202,11 +205,11 @@ export default function WhatIfView({
           </div>
         </div>
 
-        <div className="bg-bg-secondary-surface border border-border-default rounded-2xl p-5">
-          <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+        <div className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5">
+          <div className="text-[11px] font-mono uppercase tracking-wider text-text-tertiary">
             Absences Allowed
           </div>
-          <div className="text-2xl font-black font-mono text-white mt-2">
+          <div className="text-2xl font-bold font-mono text-text-primary mt-2">
             {absencesAllowed.state === 'no_counted_classes'
               ? 'No counted classes'
               : absencesAllowed.state === 'unbounded'
@@ -215,7 +218,7 @@ export default function WhatIfView({
                   ? '0 (Below target)'
                   : `${absencesAllowed.allowed} allowed`}
           </div>
-          <div className="text-xs text-zinc-400 mt-1">
+          <div className="text-xs text-text-secondary mt-2">
             {absencesAllowed.state === 'no_counted_classes'
               ? 'Mark at least one Attended or Missed class first.'
               : absencesAllowed.state === 'unbounded'
@@ -228,10 +231,10 @@ export default function WhatIfView({
       </div>
 
       {/* Future Scenario Simulator */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 bg-bg-secondary-surface border border-border-default rounded-2xl p-6 flex flex-col gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-2">
+        <div className="lg:col-span-7 bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-5">
           <div className="flex items-center justify-between">
-            <h2 className="font-sans text-lg font-bold text-white flex items-center gap-2">
+            <h2 className="font-sans text-lg font-bold text-text-primary flex items-center gap-1">
               <Calculator size={17} />
               Future Scenario Simulator
             </h2>
@@ -243,85 +246,96 @@ export default function WhatIfView({
                 setFutureOff(0);
                 setSequence([]);
               }}
-              className="text-xs font-mono text-zinc-400 hover:text-white flex items-center gap-1 cursor-pointer"
+              className="text-xs font-mono text-text-secondary hover:text-text-primary flex items-center gap-1 cursor-pointer"
             >
               <RotateCcw size={12} />
               Reset
             </button>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
-            <div className="bg-bg-primary border border-border-default rounded-xl p-3 flex flex-col gap-1">
-              <label className="text-[10px] font-mono uppercase text-zinc-400">
-                Future Attended
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={1000}
-                value={futureAttended}
-                onChange={(e) =>
-                  setFutureAttended(Math.max(0, Math.floor(Number(e.target.value))))
-                }
-                className="bg-transparent text-xl font-mono font-bold text-white focus:outline-none"
-              />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div className="bg-bg-secondary border border-border-default rounded-lg p-3.5 flex flex-col gap-1">
+                <label
+                  htmlFor="whatif-future-attended"
+                  className="text-[10px] font-mono uppercase text-text-secondary"
+                >
+                  Future Attended
+                </label>
+                <input
+                  id="whatif-future-attended"
+                  type="number"
+                  min={0}
+                  max={1000}
+                  value={futureAttended}
+                  onChange={(e) =>
+                    setFutureAttended(Math.max(0, Math.floor(Number(e.target.value))))
+                  }
+                  className="bg-transparent text-xl font-mono font-bold text-text-primary focus:outline-none"
+                />
             </div>
-            <div className="bg-bg-primary border border-border-default rounded-xl p-3 flex flex-col gap-1">
-              <label className="text-[10px] font-mono uppercase text-zinc-400">
-                Future Missed
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={1000}
-                value={futureMissed}
-                onChange={(e) =>
-                  setFutureMissed(Math.max(0, Math.floor(Number(e.target.value))))
-                }
-                className="bg-transparent text-xl font-mono font-bold text-white focus:outline-none"
-              />
+            <div className="bg-bg-secondary border border-border-default rounded-lg p-3.5 flex flex-col gap-1">
+                <label
+                  htmlFor="whatif-future-missed"
+                  className="text-[10px] font-mono uppercase text-text-secondary"
+                >
+                  Future Missed
+                </label>
+                <input
+                  id="whatif-future-missed"
+                  type="number"
+                  min={0}
+                  max={1000}
+                  value={futureMissed}
+                  onChange={(e) =>
+                    setFutureMissed(Math.max(0, Math.floor(Number(e.target.value))))
+                  }
+                  className="bg-transparent text-xl font-mono font-bold text-text-primary focus:outline-none"
+                />
             </div>
-            <div className="bg-bg-primary border border-border-default rounded-xl p-3 flex flex-col gap-1">
-              <label className="text-[10px] font-mono uppercase text-zinc-400">
-                Future Off (Excluded)
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={1000}
-                value={futureOff}
-                onChange={(e) =>
-                  setFutureOff(Math.max(0, Math.floor(Number(e.target.value))))
-                }
-                className="bg-transparent text-xl font-mono font-bold text-zinc-300 focus:outline-none"
-              />
+            <div className="bg-bg-secondary border border-border-default rounded-lg p-3.5 flex flex-col gap-1">
+                <label
+                  htmlFor="whatif-future-off"
+                  className="text-[10px] font-mono uppercase text-text-secondary"
+                >
+                  Future Off (Excluded)
+                </label>
+                <input
+                  id="whatif-future-off"
+                  type="number"
+                  min={0}
+                  max={1000}
+                  value={futureOff}
+                  onChange={(e) =>
+                    setFutureOff(Math.max(0, Math.floor(Number(e.target.value))))
+                  }
+                  className="bg-transparent text-xl font-mono font-bold text-text-secondary focus:outline-none"
+                />
             </div>
           </div>
 
-          {/* Step-by-step sequence builder */}
-          <div className="flex flex-col gap-2">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+          <div className="flex flex-col gap-1">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-text-secondary">
               Or build a class-by-class sequence
             </span>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1">
               <button
                 type="button"
                 onClick={() => setSequence((s) => [...s, 'Attended'])}
-                className="px-3 py-1.5 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-emerald-300 text-xs font-mono cursor-pointer"
+                className="px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 dark:bg-emerald-950/50 dark:border-emerald-500/35 dark:text-emerald-300 text-xs font-mono font-semibold cursor-pointer"
               >
                 + Attended
               </button>
               <button
                 type="button"
                 onClick={() => setSequence((s) => [...s, 'Missed'])}
-                className="px-3 py-1.5 rounded-lg bg-red-950/40 border border-red-500/30 text-red-300 text-xs font-mono cursor-pointer"
+                className="px-3.5 py-1.5 rounded-full bg-red-50 border border-red-200 text-red-700 dark:bg-red-950/50 dark:border-red-500/35 dark:text-red-300 text-xs font-mono font-semibold cursor-pointer"
               >
                 + Missed
               </button>
               <button
                 type="button"
                 onClick={() => setSequence((s) => [...s, 'Off'])}
-                className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-300 text-xs font-mono cursor-pointer"
+                className="px-3.5 py-1.5 rounded-full bg-bg-secondary border border-border-default text-text-secondary text-xs font-mono font-semibold cursor-pointer"
               >
                 + Off
               </button>
@@ -336,13 +350,12 @@ export default function WhatIfView({
                     onClick={() =>
                       setSequence((s) => s.filter((_, i) => i !== idx))
                     }
-                    className={`px-2 py-0.5 rounded text-[10px] font-mono border cursor-pointer ${
-                      item === 'Attended'
-                        ? 'bg-emerald-950/40 text-emerald-300 border-emerald-500/30'
+                    className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono border cursor-pointer ${item === 'Attended'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-500/35'
                         : item === 'Missed'
-                          ? 'bg-red-950/40 text-red-300 border-red-500/30'
-                          : 'bg-zinc-900 text-zinc-400 border-zinc-700'
-                    }`}
+                          ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-500/35'
+                          : 'bg-bg-secondary text-text-secondary border-border-default'
+                      }`}
                   >
                     {item} ×
                   </button>
@@ -352,33 +365,40 @@ export default function WhatIfView({
           </div>
         </div>
 
-        {/* Projected Result */}
-        <div className="lg:col-span-5 bg-bg-secondary-surface border border-border-default rounded-2xl p-6 flex flex-col justify-between gap-4">
+        {/* Projected Result Card */}
+        <div className="lg:col-span-5 bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col justify-between gap-4">
           <div>
-            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-text-tertiary">
               Projected Outcome
             </span>
-            <div className="text-4xl font-black font-mono text-white mt-2">
-              {projection.projectedTotal === 0
-                ? 'No counted classes'
-                : formatAttendancePercentage(projection.projectedPercentage)}
+            <div className="mt-2">
+              <SuperscriptPercent
+                percentage={projection.projectedPercentage}
+                sizeClass="text-4xl md:text-5xl"
+                supClass="text-xl"
+              />
             </div>
-            <div className="text-xs font-mono text-zinc-400 mt-1">
+            <div className="text-xs font-mono text-text-secondary mt-2">
               {projection.projectedAttended} Attended /{' '}
               {projection.projectedTotal} Total
               {totalFutureOff > 0 ? ` (${totalFutureOff} Off excluded)` : ''}
             </div>
           </div>
 
-          <div className="bg-bg-primary border border-border-default rounded-xl p-4 flex items-start gap-2.5 text-xs">
+          <SegmentedTickBar
+            valuePct={projection.projectedPercentage ?? 0}
+            targetPct={effectiveTarget}
+          />
+
+          <div className="bg-bg-secondary border border-border-default rounded-lg p-4 flex items-start gap-2.5 text-xs">
             {projection.meetsTarget === null ? (
-              <span className="text-zinc-400">
+              <span className="text-text-secondary">
                 Add at least one Attended or Missed class to simulate a percentage.
               </span>
             ) : projection.meetsTarget ? (
               <>
-                <CheckCircle size={16} className="text-emerald-400 shrink-0 mt-0.5" />
-                <span className="text-emerald-300">
+                <CheckCircle size={16} className="text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                <span className="text-emerald-800 dark:text-emerald-300">
                   Meets {effectiveTarget.toFixed(2)}% target.{' '}
                   {projectedAllowed.state === 'ok' &&
                     `Remaining buffer: ${projectedAllowed.allowed} absence(s).`}
@@ -386,8 +406,8 @@ export default function WhatIfView({
               </>
             ) : (
               <>
-                <AlertTriangle size={16} className="text-red-400 shrink-0 mt-0.5" />
-                <span className="text-red-300">
+                <AlertTriangle size={16} className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                <span className="text-red-700 dark:text-red-300">
                   Below {effectiveTarget.toFixed(2)}% target.{' '}
                   {projectedNeeded.possible
                     ? `Need ${projectedNeeded.needed} more consecutive attended class(es) afterwards.`

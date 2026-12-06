@@ -1,11 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Archive,
-  Copy,
-  Download,
   HardDrive,
   Plus,
-  RotateCcw,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -26,6 +22,12 @@ import {
 } from '../../domain/semester/lifecycle';
 import { loadSampleSemester } from '../../services/sample/loadSampleSemester';
 import { Modal } from '../../components/ui/Modal';
+import DetentDial from '../../components/ui/DetentDial';
+import ParticleButton, {
+  useParticleAction,
+} from '../../components/ui/ParticleButton';
+import SwitchButton from '../../components/ui/SwitchButton';
+import UndoButton from '../../components/ui/UndoButton';
 
 interface SettingsViewProps {
   semesters: LocalSemester[];
@@ -48,7 +50,6 @@ export default function SettingsView({
 }: SettingsViewProps) {
   const presets = getSemesterPresets(defaultTimezone);
 
-  // Edit active semester state
   const [editName, setEditName] = useState(activeSemester?.name ?? '');
   const [editStart, setEditStart] = useState(activeSemester?.startDate ?? '');
   const [editEnd, setEditEnd] = useState(activeSemester?.endDate ?? '');
@@ -58,22 +59,19 @@ export default function SettingsView({
   );
   const [hasCustomOverall, setHasCustomOverall] = useState(
     activeSemester?.overallTargetPct !== null &&
-      activeSemester?.overallTargetPct !== undefined
+    activeSemester?.overallTargetPct !== undefined
   );
   const [editOverallTarget, setEditOverallTarget] = useState(
     activeSemester?.overallTargetPct ?? 75
   );
 
-  // App default timezone
   const [appDefaultTz, setAppDefaultTz] = useState(defaultTimezone);
 
-  // Storage estimate
   const [storageInfo, setStorageInfo] = useState<{
     usageBytes: number;
     quotaBytes: number;
   } | null>(null);
 
-  // Modals
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newName, setNewName] = useState(presets[0].defaultName);
   const [newStart, setNewStart] = useState(presets[0].startDate);
@@ -92,6 +90,11 @@ export default function SettingsView({
     removedUntouched: number;
     preservedOutOfRange: number;
   } | null>(null);
+  const saveSemAction = useParticleAction();
+  const createSemAction = useParticleAction();
+  const duplicateSemAction = useParticleAction();
+  const timezoneAction = useParticleAction();
+  const trashAction = useParticleAction();
 
   useEffect(() => {
     if (!activeSemester) return;
@@ -104,7 +107,9 @@ export default function SettingsView({
       activeSemester.overallTargetPct !== null &&
       activeSemester.overallTargetPct !== undefined;
     setHasCustomOverall(custom);
-    setEditOverallTarget(activeSemester.overallTargetPct ?? activeSemester.defaultTargetPct);
+    setEditOverallTarget(
+      activeSemester.overallTargetPct ?? activeSemester.defaultTargetPct
+    );
     setReconcilePreview(null);
   }, [activeSemester]);
 
@@ -121,7 +126,7 @@ export default function SettingsView({
             setStorageInfo({ usageBytes: est.usage, quotaBytes: est.quota });
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, [semesters]);
 
@@ -147,85 +152,99 @@ export default function SettingsView({
     e.preventDefault();
     if (!activeSemester) return;
 
-    const res = await updateSemesterWithReconciliation(activeSemester.id, {
-      name: editName,
-      startDate: editStart,
-      endDate: editEnd,
-      timezone: editTz,
-      defaultTargetPct: editDefaultTarget,
-      overallTargetPct: hasCustomOverall ? editOverallTarget : null,
+    await saveSemAction.run(async () => {
+      const res = await updateSemesterWithReconciliation(activeSemester.id, {
+        name: editName,
+        startDate: editStart,
+        endDate: editEnd,
+        timezone: editTz,
+        defaultTargetPct: editDefaultTarget,
+        overallTargetPct: hasCustomOverall ? editOverallTarget : null,
+      });
+
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+
+      const r = res.data.reconciliation;
+      if (datesChanged) {
+        onNotice(
+          `Semester updated. Reconciliation: +${r.added} added, ${r.removedUntouched} untouched removed, ${r.preservedOutOfRange} out-of-range records preserved.`
+        );
+      } else {
+        onNotice('Semester settings saved.');
+      }
+      setReconcilePreview(null);
+      return true;
     });
-
-    if (!res.ok) {
-      onError(res.message);
-      return;
-    }
-
-    const r = res.data.reconciliation;
-    if (datesChanged) {
-      onNotice(
-        `Semester updated. Reconciliation: +${r.added} added, ${r.removedUntouched} untouched removed, ${r.preservedOutOfRange} out-of-range records preserved.`
-      );
-    } else {
-      onNotice('Semester settings saved locally.');
-    }
-    setReconcilePreview(null);
   };
 
   const handleCreateSemester = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await createSemester({
-      name: newName,
-      startDate: newStart,
-      endDate: newEnd,
-      timezone: newTz,
-      defaultTargetPct: newTarget,
-      overallTargetPct: null,
+    await createSemAction.run(async () => {
+      const res = await createSemester({
+        name: newName,
+        startDate: newStart,
+        endDate: newEnd,
+        timezone: newTz,
+        defaultTargetPct: newTarget,
+        overallTargetPct: null,
+      });
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+      onNotice(`Created semester "${res.data.name}".`);
+      setTimeout(() => setIsCreateOpen(false), 360);
+      return true;
     });
-    if (!res.ok) {
-      onError(res.message);
-      return;
-    }
-    setIsCreateOpen(false);
-    onNotice(`Created semester "${res.data.name}".`);
   };
 
   const handleDuplicate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeSemester) return;
-    const res = await duplicateSemester(activeSemester.id, {
-      name: dupName,
-      startDate: dupStart,
-      endDate: dupEnd,
-      timezone: dupTz,
+    await duplicateSemAction.run(async () => {
+      const res = await duplicateSemester(activeSemester.id, {
+        name: dupName,
+        startDate: dupStart,
+        endDate: dupEnd,
+        timezone: dupTz,
+      });
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+      onNotice(
+        `Duplicated setup into "${res.data.semester.name}" (${res.data.copiedSubjects} subjects, ${res.data.copiedSlots} slots, ${res.data.generatedOccurrences} Pending classes). Attendance history was not copied.`
+      );
+      setTimeout(() => setIsDuplicateOpen(false), 360);
+      return true;
     });
+  };
+
+  const handleReopenSemester = async () => {
+    if (!activeSemester) return;
+    const res = await reopenSemester(activeSemester.id);
+    if (!res.ok) {
+      onError(res.message);
+      throw new Error(res.message);
+    }
+    onNotice(
+      'Semester reopened. It will automatically re-archive after 24 hours.'
+    );
+  };
+
+  const handleCommitArchive = async () => {
+    if (!activeSemester) return;
+    const res = await archiveSemester(activeSemester.id);
     if (!res.ok) {
       onError(res.message);
       return;
     }
-    setIsDuplicateOpen(false);
     onNotice(
-      `Duplicated setup into "${res.data.semester.name}" (${res.data.copiedSubjects} subjects, ${res.data.copiedSlots} slots, ${res.data.generatedOccurrences} Pending classes). Attendance history was not copied.`
+      'Semester archived. It remains viewable, editable, and exportable.'
     );
-  };
-
-  const handleArchiveToggle = async () => {
-    if (!activeSemester) return;
-    if (activeSemester.status === 'archived') {
-      const res = await reopenSemester(activeSemester.id);
-      if (!res.ok) {
-        onError(res.message);
-        return;
-      }
-      onNotice('Semester reopened. It will automatically re-archive after 24 hours.');
-    } else {
-      const res = await archiveSemester(activeSemester.id);
-      if (!res.ok) {
-        onError(res.message);
-        return;
-      }
-      onNotice('Semester archived. It remains viewable, editable, and exportable.');
-    }
   };
 
   const handleMoveToTrash = async () => {
@@ -237,24 +256,30 @@ export default function SettingsView({
     ) {
       return;
     }
-    const res = await softDeleteSemester(activeSemester.id);
-    if (!res.ok) {
-      onError(res.message);
-      return;
-    }
-    onNotice(`Moved "${activeSemester.name}" to Trash (90-day retention).`);
+    await trashAction.run(async () => {
+      const res = await softDeleteSemester(activeSemester.id);
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+      onNotice(`Moved "${activeSemester.name}" to Trash (90-day retention).`);
+      return true;
+    });
   };
 
   const handleSaveDefaultTimezone = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await updateDefaultTimezone(appDefaultTz);
-    if (!res.ok) {
-      onError(res.message);
-      return;
-    }
-    onNotice(
-      `Default timezone for new semesters set to ${appDefaultTz}. Existing semesters were not changed.`
-    );
+    await timezoneAction.run(async () => {
+      const res = await updateDefaultTimezone(appDefaultTz);
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+      onNotice(
+        `Default timezone for new semesters set to ${appDefaultTz}. Existing semesters were not changed.`
+      );
+      return true;
+    });
   };
 
   const lifecycle = activeSemester
@@ -262,43 +287,46 @@ export default function SettingsView({
     : null;
 
   return (
-    <div className="flex flex-col gap-6 max-w-4xl">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1 pb-1">
         <div>
-          <h1 className="font-sans text-3xl md:text-5xl font-black tracking-tight text-white">
+          <span className="text-xs font-mono text-text-secondary">
+            Semesters, targets, timezone defaults &amp; backups
+          </span>
+          <h1 className="font-sans text-3xl md:text-5xl font-bold tracking-tight text-text-primary mt-1">
             Settings
           </h1>
-          <p className="text-sm text-zinc-400 font-sans mt-1">
-            Manage semesters, attendance targets, timezone defaults, and offline data.
-          </p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            setNewName(presets[0].defaultName);
-            setNewStart(presets[0].startDate);
-            setNewEnd(presets[0].endDate);
-            setNewTz(defaultTimezone);
-            setIsCreateOpen(true);
-          }}
-          className="flex items-center justify-center gap-2 px-5 py-2.5 bg-white text-black rounded-full font-bold text-xs uppercase tracking-wider hover:bg-zinc-200 transition-colors cursor-pointer"
-        >
-          <Plus size={15} />
-          New Semester
-        </button>
+        <div className="flex items-center gap-2 self-start sm:self-end">
+          <SwitchButton size="default" />
+          <button
+            type="button"
+            onClick={() => {
+              setNewName(presets[0].defaultName);
+              setNewStart(presets[0].startDate);
+              setNewEnd(presets[0].endDate);
+              setNewTz(defaultTimezone);
+              setIsCreateOpen(true);
+            }}
+            className="flex items-center justify-center gap-1 px-5 py-2.5 bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] rounded-full font-semibold text-xs uppercase tracking-wider hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            <Plus size={15} />
+            New Semester
+          </button>
+        </div>
       </div>
 
-      {/* Semester List */}
-      <section className="bg-bg-secondary-surface border border-border-default rounded-2xl p-5 flex flex-col gap-4">
+      {/* Semester List Card */}
+      <section className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-mono text-xs uppercase tracking-widest text-zinc-400">
+          <h2 className="font-mono text-xs uppercase tracking-widest text-text-secondary">
             Your Semesters
           </h2>
-          <span className="text-xs font-mono text-zinc-500">
+          <span className="text-xs font-mono text-text-tertiary">
             {semesters.length} total
           </span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {semesters.map((sem) => {
             const isSelected = sem.id === activeSemester?.id;
             return (
@@ -306,27 +334,30 @@ export default function SettingsView({
                 key={sem.id}
                 type="button"
                 onClick={() => onSelectSemester(sem.id)}
-                className={`p-4 rounded-xl border text-left transition-all cursor-pointer ${
-                  isSelected
-                    ? 'bg-bg-secondary border-white'
-                    : 'bg-bg-primary border-border-default hover:border-border-heavy'
-                }`}
+                className={`p-4 rounded-lg border text-left transition-all cursor-pointer ${isSelected
+                    ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
+                    : 'bg-bg-secondary border-border-default text-text-primary hover:border-border-heavy'
+                  }`}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-sans font-bold text-sm text-white truncate">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-sans font-bold text-sm truncate">
                     {sem.name}
                   </span>
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase border ${
-                      sem.status === 'archived'
-                        ? 'bg-zinc-900 text-zinc-400 border-zinc-700'
-                        : 'bg-emerald-950/40 text-emerald-300 border-emerald-500/30'
-                    }`}
+                    className={`text-[11px] font-mono font-semibold uppercase tracking-wider ${isSelected
+                        ? 'text-zinc-200 dark:text-zinc-600'
+                        : sem.status === 'archived'
+                          ? 'text-text-secondary'
+                          : 'text-emerald-700 dark:text-emerald-400'
+                      }`}
                   >
                     {sem.status}
                   </span>
                 </div>
-                <div className="text-xs font-mono text-zinc-400 mt-1">
+                <div
+                  className={`text-xs font-mono mt-1 ${isSelected ? 'text-zinc-300 dark:text-zinc-600' : 'text-text-secondary'
+                    }`}
+                >
                   {sem.startDate} → {sem.endDate} • {sem.timezone}
                 </div>
               </button>
@@ -335,30 +366,32 @@ export default function SettingsView({
         </div>
       </section>
 
-      {/* Active Semester Editor */}
+      {/* Active Semester Editor Card */}
       {activeSemester && (
-        <section className="bg-bg-secondary-surface border border-border-default rounded-2xl p-5 flex flex-col gap-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <section className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-1">
             <div>
-              <h2 className="font-sans text-lg font-bold text-white">
+              <h2 className="font-sans text-lg font-bold text-text-primary">
                 Active Semester Configuration
               </h2>
               {lifecycle?.autoArchiveAt && (
-                <p className="text-xs font-mono text-amber-400 mt-0.5">
+                <p className="text-xs font-mono text-amber-700 dark:text-amber-400 mt-0.5">
                   Reopened semester will auto-archive at{' '}
                   {new Date(lifecycle.autoArchiveAt).toLocaleString()}
                 </p>
               )}
             </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
+            <div className="flex flex-wrap items-center gap-3">
+              <ParticleButton
+                variant="text"
                 onClick={() => onExportCsv(activeSemester.id)}
-                className="px-3.5 py-2 rounded-xl bg-bg-primary border border-border-default hover:border-white text-xs font-mono text-white flex items-center gap-1.5 cursor-pointer"
+                pendingLabel="Exporting"
+                successLabel="Exported"
+                errorLabel="Try again"
+                className="text-xs font-sans"
               >
-                <Download size={14} />
                 Export CSV
-              </button>
+              </ParticleButton>
               <button
                 type="button"
                 onClick={() => {
@@ -368,36 +401,46 @@ export default function SettingsView({
                   setDupTz(activeSemester.timezone);
                   setIsDuplicateOpen(true);
                 }}
-                className="px-3.5 py-2 rounded-xl bg-bg-primary border border-border-default hover:border-white text-xs font-mono text-zinc-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
+                className="px-1.5 py-1 rounded-md text-xs font-sans font-medium text-text-secondary hover:text-text-primary hover:underline underline-offset-4 transition-colors cursor-pointer"
               >
-                <Copy size={14} />
                 Duplicate Setup
               </button>
-              <button
-                type="button"
-                onClick={handleArchiveToggle}
-                className="px-3.5 py-2 rounded-xl bg-bg-primary border border-border-default hover:border-white text-xs font-mono text-zinc-300 hover:text-white flex items-center gap-1.5 cursor-pointer"
-              >
-                {activeSemester.status === 'archived' ? (
-                  <>
-                    <RotateCcw size={14} />
-                    Reopen (24h)
-                  </>
-                ) : (
-                  <>
-                    <Archive size={14} />
-                    Archive
-                  </>
-                )}
-              </button>
-              <button
-                type="button"
+              {activeSemester.status === 'archived' ? (
+                <ParticleButton
+                  variant="text"
+                  onClick={handleReopenSemester}
+                  pendingLabel="Updating"
+                  successLabel="Reopened"
+                  errorLabel="Try again"
+                  className="text-xs font-sans"
+                >
+                  Reopen (24h)
+                </ParticleButton>
+              ) : (
+                <UndoButton
+                  key={activeSemester.id}
+                  variant="text"
+                  icon={null}
+                  label="Archive"
+                  doneLabel="Archived"
+                  duration={5000}
+                  resetAfter={2400}
+                  onCommit={handleCommitArchive}
+                  onUndo={() => onNotice('Archive cancelled.')}
+                />
+              )}
+              <ParticleButton
+                variant="secondary"
+                status={trashAction.status}
                 onClick={handleMoveToTrash}
-                className="px-3.5 py-2 rounded-xl bg-red-950/30 border border-red-500/30 hover:bg-red-950/50 text-xs font-mono text-red-300 flex items-center gap-1.5 cursor-pointer"
+                pendingLabel="Moving"
+                successLabel="Trashed"
+                errorLabel="Try again"
+                className="px-3.5 py-2 bg-red-50 border-red-200 hover:bg-red-100 hover:border-red-300 font-mono font-normal text-red-700 dark:bg-red-950/50 dark:border-red-500/35 dark:hover:bg-red-950/75 dark:hover:border-red-500/50 dark:text-red-300"
               >
                 <Trash2 size={14} />
                 Trash
-              </button>
+              </ParticleButton>
             </div>
           </div>
 
@@ -406,7 +449,7 @@ export default function SettingsView({
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="edit-sem-name"
-                  className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+                  className="text-[11px] font-mono uppercase tracking-wider text-text-secondary"
                 >
                   Semester Name
                 </label>
@@ -416,13 +459,13 @@ export default function SettingsView({
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
-                  className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-white"
+                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm text-text-primary focus:outline-none focus:border-text-primary"
                 />
               </div>
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="edit-sem-tz"
-                  className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+                  className="text-[11px] font-mono uppercase tracking-wider text-text-secondary"
                 >
                   Semester Timezone (IANA)
                 </label>
@@ -432,7 +475,7 @@ export default function SettingsView({
                   required
                   value={editTz}
                   onChange={(e) => setEditTz(e.target.value)}
-                  className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-white"
+                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm font-mono text-text-primary focus:outline-none focus:border-text-primary"
                 />
               </div>
             </div>
@@ -441,7 +484,7 @@ export default function SettingsView({
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="edit-sem-start"
-                  className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+                  className="text-[11px] font-mono uppercase tracking-wider text-text-secondary"
                 >
                   Start Date
                 </label>
@@ -454,13 +497,13 @@ export default function SettingsView({
                     setEditStart(e.target.value);
                     setReconcilePreview(null);
                   }}
-                  className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-white"
+                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm font-mono text-text-primary focus:outline-none focus:border-text-primary"
                 />
               </div>
               <div className="flex flex-col gap-1.5">
                 <label
                   htmlFor="edit-sem-end"
-                  className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+                  className="text-[11px] font-mono uppercase tracking-wider text-text-secondary"
                 >
                   End Date
                 </label>
@@ -473,28 +516,28 @@ export default function SettingsView({
                     setEditEnd(e.target.value);
                     setReconcilePreview(null);
                   }}
-                  className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-white"
+                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm font-mono text-text-primary focus:outline-none focus:border-text-primary"
                 />
               </div>
             </div>
 
             {datesChanged && (
-              <div className="bg-bg-primary border border-amber-500/30 rounded-xl p-3.5 flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-sans text-amber-300">
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 flex flex-col gap-1 dark:bg-amber-950/40 dark:border-amber-500/30">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-xs font-sans text-amber-900 dark:text-amber-200">
                     Date range changed. Untouched out-of-range classes will be pruned;
                     marked, edited, and Extra classes will be preserved.
                   </span>
                   <button
                     type="button"
                     onClick={handlePreviewReconciliation}
-                    className="px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-mono shrink-0 cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-full bg-white border border-amber-300 text-amber-900 dark:bg-amber-950/80 dark:border-amber-500/40 dark:text-amber-200 text-xs font-mono shrink-0 cursor-pointer"
                   >
                     Preview impact
                   </button>
                 </div>
                 {reconcilePreview && (
-                  <div className="text-xs font-mono text-zinc-300">
+                  <div className="text-xs font-mono text-amber-900 dark:text-amber-200">
                     Will add <strong>{reconcilePreview.added}</strong>, remove{' '}
                     <strong>{reconcilePreview.removedUntouched}</strong> untouched, and
                     preserve <strong>{reconcilePreview.preservedOutOfRange}</strong>{' '}
@@ -504,120 +547,151 @@ export default function SettingsView({
               </div>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1.5">
-                <label
-                  htmlFor="edit-default-target"
-                  className="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
-                >
-                  Default Subject Target (%)
-                </label>
-                <input
-                  id="edit-default-target"
-                  type="number"
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <div className="bg-bg-secondary border border-border-default rounded-lg p-5 flex flex-col items-center justify-between gap-1">
+                <div className="w-full flex items-center justify-between">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-text-secondary">
+                    Default Subject Target
+                  </span>
+                  <span className="text-xs font-mono font-semibold text-text-primary">
+                    {Math.round(editDefaultTarget)}%
+                  </span>
+                </div>
+                <DetentDial
+                  label="Default"
                   min={0}
                   max={100}
-                  step="0.01"
-                  required
-                  value={editDefaultTarget}
-                  onChange={(e) => setEditDefaultTarget(Number(e.target.value))}
-                  className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-white"
+                  step={1}
+                  defaultValue={75}
+                  value={Math.round(editDefaultTarget)}
+                  onValueChange={(val) => setEditDefaultTarget(val)}
+                  formatValue={(v) => `${Math.round(v)}%`}
+                  size={204}
                 />
+                <span className="text-[11px] text-text-tertiary text-center">
+                  Drag, scroll when focused, or use arrow keys. Double-click to reset to 75%.
+                </span>
               </div>
 
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={hasCustomOverall}
-                    onChange={(e) => setHasCustomOverall(e.target.checked)}
-                    className="accent-white"
-                  />
-                  Custom Overall Target (%)
+              <div className="bg-bg-secondary border border-border-default rounded-lg p-5 flex flex-col items-center justify-between gap-1">
+                <label className="w-full text-[11px] font-mono uppercase tracking-wider text-text-secondary flex items-center justify-between cursor-pointer">
+                  <span className="flex items-center gap-1">
+                    <input
+                      type="checkbox"
+                      checked={hasCustomOverall}
+                      onChange={(e) => setHasCustomOverall(e.target.checked)}
+                      className="accent-[#111315] dark:accent-[#4ADE80]"
+                    />
+                    Custom Overall Target
+                  </span>
+                  <span className="text-xs font-mono font-semibold text-text-primary">
+                    {hasCustomOverall
+                      ? `${Math.round(editOverallTarget)}%`
+                      : `Uses ${Math.round(editDefaultTarget)}%`}
+                  </span>
                 </label>
-                <input
-                  type="number"
+                <DetentDial
+                  label="Overall"
                   min={0}
                   max={100}
-                  step="0.01"
+                  step={1}
+                  defaultValue={75}
                   disabled={!hasCustomOverall}
-                  value={hasCustomOverall ? editOverallTarget : editDefaultTarget}
-                  onChange={(e) => setEditOverallTarget(Number(e.target.value))}
-                  className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-white disabled:opacity-40"
+                  value={Math.round(
+                    hasCustomOverall ? editOverallTarget : editDefaultTarget
+                  )}
+                  onValueChange={(val) => setEditOverallTarget(val)}
+                  formatValue={(v) => `${Math.round(v)}%`}
+                  size={204}
                 />
-                <span className="text-[11px] text-zinc-500">
+                <span className="text-[11px] text-text-tertiary text-center">
                   Applies to overall summary &amp; overall What-If only.
                 </span>
               </div>
             </div>
 
             <div className="pt-2">
-              <button
+              <ParticleButton
                 type="submit"
-                className="px-5 py-2.5 bg-white text-black font-bold text-xs uppercase tracking-wider rounded-full hover:bg-zinc-200 transition-colors cursor-pointer"
+                status={saveSemAction.status}
+                pendingLabel="Saving"
+                successLabel="Saved"
+                errorLabel="Try again"
+                className="px-6 py-2.5 uppercase tracking-wider"
               >
                 Save Semester Changes
-              </button>
+              </ParticleButton>
             </div>
           </form>
         </section>
       )}
 
-      {/* App Defaults & Local-Only Diagnostics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <section className="bg-bg-secondary-surface border border-border-default rounded-2xl p-5 flex flex-col gap-4">
-          <h2 className="font-sans text-base font-bold text-white">
+      {/* App Defaults & Local Storage Card */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+        <section className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-4">
+          <h2 className="font-sans text-base font-bold text-text-primary">
             App Default Timezone
           </h2>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-text-secondary">
             Used when creating new semesters. Changing this does not affect existing
             semesters.
           </p>
-          <form onSubmit={handleSaveDefaultTimezone} className="flex flex-col gap-3">
+          <form onSubmit={handleSaveDefaultTimezone} className="flex flex-col gap-2">
             <input
+              aria-label="App default timezone"
               type="text"
               value={appDefaultTz}
               onChange={(e) => setAppDefaultTz(e.target.value)}
-              className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm font-mono text-white focus:outline-none focus:border-white"
+              className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm font-mono text-text-primary focus:outline-none focus:border-text-primary"
             />
-            <button
+            <ParticleButton
               type="submit"
-              className="self-start px-4 py-2 bg-bg-primary border border-border-default hover:border-white text-xs font-mono text-white rounded-full cursor-pointer"
+              status={timezoneAction.status}
+              pendingLabel="Updating"
+              successLabel="Updated"
+              errorLabel="Try again"
+              className="self-start px-4 py-2 font-mono font-normal"
             >
               Update Default Timezone
-            </button>
+            </ParticleButton>
           </form>
         </section>
 
-        <section className="bg-bg-secondary-surface border border-border-default rounded-2xl p-5 flex flex-col gap-3">
-          <div className="flex items-center gap-2">
-            <HardDrive size={16} className="text-emerald-400" />
-            <h2 className="font-sans text-base font-bold text-white">
+        <section className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-2">
+          <div className="flex items-center gap-1.5">
+            <HardDrive size={16} className="text-emerald-600" />
+            <h2 className="font-sans text-base font-bold text-text-primary">
               Local Storage
             </h2>
           </div>
-          <p className="text-xs text-zinc-400 leading-relaxed">
+          <p className="text-xs text-text-secondary leading-relaxed">
             Data is stored locally in this browser&apos;s IndexedDB. Export CSV
             backups periodically in case browser storage is cleared.
           </p>
           {storageInfo && (
-            <div className="text-xs font-mono text-zinc-300 bg-bg-primary border border-border-default rounded-xl p-3">
+            <div className="text-xs font-mono text-text-primary bg-bg-secondary border border-border-default rounded-lg p-3">
               Used: {(storageInfo.usageBytes / (1024 * 1024)).toFixed(2)} MB /{' '}
               {(storageInfo.quotaBytes / (1024 * 1024)).toFixed(0)} MB quota
             </div>
           )}
-          <button
-            type="button"
+          <ParticleButton
+            variant="secondary"
             onClick={async () => {
               const res = await loadSampleSemester();
-              if (!res.ok) onError(res.message);
-              else onNotice('Sample semester added and activated.');
+              if (!res.ok) {
+                onError(res.message);
+                throw new Error(res.message);
+              }
+              onNotice('Sample semester added and activated.');
             }}
-            className="self-start px-4 py-2 bg-bg-primary border border-border-default hover:border-white text-xs font-mono text-zinc-300 hover:text-white rounded-full flex items-center gap-1.5 cursor-pointer"
+            pendingLabel="Loading"
+            successLabel="Loaded"
+            errorLabel="Try again"
+            className="self-start px-4 py-2 font-mono font-normal"
           >
             <Sparkles size={13} />
             Load Sample Semester
-          </button>
+          </ParticleButton>
         </section>
       </div>
 
@@ -629,7 +703,7 @@ export default function SettingsView({
         subtitle="Use Odd/Even presets or enter custom inclusive dates."
       >
         <form onSubmit={handleCreateSemester} className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1">
             {presets.map((p) => (
               <button
                 key={p.id}
@@ -639,87 +713,111 @@ export default function SettingsView({
                   setNewStart(p.startDate);
                   setNewEnd(p.endDate);
                 }}
-                className="p-2.5 rounded-xl bg-bg-primary border border-border-default hover:border-white text-left cursor-pointer"
+                className="p-3 rounded bg-bg-secondary border border-border-default hover:border-border-heavy text-left cursor-pointer"
               >
-                <div className="text-xs font-bold text-white">{p.label}</div>
-                <div className="text-[11px] font-mono text-zinc-400">
+                <div className="text-xs font-bold text-text-primary">{p.label}</div>
+                <div className="text-[11px] font-mono text-text-secondary">
                   {p.startDate} → {p.endDate}
                 </div>
               </button>
             ))}
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-mono uppercase text-zinc-400">
-              Name
-            </label>
-            <input
-              type="text"
-              required
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm text-white"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-mono uppercase text-zinc-400">
-                Start Date
+              <label
+                htmlFor="create-sem-name"
+                className="text-[11px] font-mono uppercase text-text-secondary"
+              >
+                Name
               </label>
               <input
-                type="date"
-                required
-                value={newStart}
-                onChange={(e) => setNewStart(e.target.value)}
-                className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm font-mono text-white"
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-mono uppercase text-zinc-400">
-                End Date
-              </label>
-              <input
-                type="date"
-                required
-                value={newEnd}
-                onChange={(e) => setNewEnd(e.target.value)}
-                className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm font-mono text-white"
-              />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-mono uppercase text-zinc-400">
-                Timezone
-              </label>
-              <input
+                id="create-sem-name"
                 type="text"
                 required
-                value={newTz}
-                onChange={(e) => setNewTz(e.target.value)}
-                className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm font-mono text-white"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm text-text-primary"
               />
+          </div>
+          <div className="grid grid-cols-2 gap-1">
+            <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="create-sem-start"
+                  className="text-[11px] font-mono uppercase text-text-secondary"
+                >
+                  Start Date
+                </label>
+                <input
+                  id="create-sem-start"
+                  type="date"
+                  required
+                  value={newStart}
+                  onChange={(e) => setNewStart(e.target.value)}
+                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
+                />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-mono uppercase text-zinc-400">
-                Default Target (%)
-              </label>
-              <input
-                type="number"
-                min={0}
-                max={100}
-                required
-                value={newTarget}
-                onChange={(e) => setNewTarget(Number(e.target.value))}
-                className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm font-mono text-white"
-              />
+                <label
+                  htmlFor="create-sem-end"
+                  className="text-[11px] font-mono uppercase text-text-secondary"
+                >
+                  End Date
+                </label>
+                <input
+                  id="create-sem-end"
+                  type="date"
+                  required
+                  value={newEnd}
+                  onChange={(e) => setNewEnd(e.target.value)}
+                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
+                />
             </div>
           </div>
-          <button
+          <div className="grid grid-cols-2 gap-1">
+            <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="create-sem-tz"
+                  className="text-[11px] font-mono uppercase text-text-secondary"
+                >
+                  Timezone
+                </label>
+                <input
+                  id="create-sem-tz"
+                  type="text"
+                  required
+                  value={newTz}
+                  onChange={(e) => setNewTz(e.target.value)}
+                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
+                />
+            </div>
+            <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="create-sem-target"
+                  className="text-[11px] font-mono uppercase text-text-secondary"
+                >
+                  Default Target (%)
+                </label>
+                <input
+                  id="create-sem-target"
+                  type="number"
+                  min={0}
+                  max={100}
+                  required
+                  value={newTarget}
+                  onChange={(e) => setNewTarget(Number(e.target.value))}
+                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
+                />
+            </div>
+          </div>
+          <ParticleButton
             type="submit"
-            className="w-full py-2.5 bg-white text-black font-bold text-xs uppercase tracking-wider rounded-full hover:bg-zinc-200 cursor-pointer"
+            status={createSemAction.status}
+            pendingLabel="Creating"
+            successLabel="Created"
+            errorLabel="Try again"
+            className="w-full py-3 uppercase tracking-wider"
           >
             Create Semester
-          </button>
+          </ParticleButton>
         </form>
       </Modal>
 
@@ -732,61 +830,81 @@ export default function SettingsView({
       >
         <form onSubmit={handleDuplicate} className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-mono uppercase text-zinc-400">
-              New Semester Name
-            </label>
-            <input
-              type="text"
-              required
-              value={dupName}
-              onChange={(e) => setDupName(e.target.value)}
-              className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm text-white"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-mono uppercase text-zinc-400">
-                Start Date
+              <label
+                htmlFor="dup-sem-name"
+                className="text-[11px] font-mono uppercase text-text-secondary"
+              >
+                New Semester Name
               </label>
               <input
-                type="date"
+                id="dup-sem-name"
+                type="text"
                 required
-                value={dupStart}
-                onChange={(e) => setDupStart(e.target.value)}
-                className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm font-mono text-white"
+                value={dupName}
+                onChange={(e) => setDupName(e.target.value)}
+                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm text-text-primary"
               />
+          </div>
+          <div className="grid grid-cols-2 gap-1">
+            <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor="dup-sem-start"
+                  className="text-[11px] font-mono uppercase text-text-secondary"
+                >
+                  Start Date
+                </label>
+                <input
+                  id="dup-sem-start"
+                  type="date"
+                  required
+                  value={dupStart}
+                  onChange={(e) => setDupStart(e.target.value)}
+                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
+                />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11px] font-mono uppercase text-zinc-400">
-                End Date
-              </label>
-              <input
-                type="date"
-                required
-                value={dupEnd}
-                onChange={(e) => setDupEnd(e.target.value)}
-                className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm font-mono text-white"
-              />
+                <label
+                  htmlFor="dup-sem-end"
+                  className="text-[11px] font-mono uppercase text-text-secondary"
+                >
+                  End Date
+                </label>
+                <input
+                  id="dup-sem-end"
+                  type="date"
+                  required
+                  value={dupEnd}
+                  onChange={(e) => setDupEnd(e.target.value)}
+                  className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
+                />
             </div>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label className="text-[11px] font-mono uppercase text-zinc-400">
-              Timezone
-            </label>
-            <input
-              type="text"
-              required
-              value={dupTz}
-              onChange={(e) => setDupTz(e.target.value)}
-              className="bg-bg-primary border border-border-default rounded-xl px-3 py-2 text-sm font-mono text-white"
-            />
+              <label
+                htmlFor="dup-sem-tz"
+                className="text-[11px] font-mono uppercase text-text-secondary"
+              >
+                Timezone
+              </label>
+              <input
+                id="dup-sem-tz"
+                type="text"
+                required
+                value={dupTz}
+                onChange={(e) => setDupTz(e.target.value)}
+                className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2 text-sm font-mono text-text-primary"
+              />
           </div>
-          <button
+          <ParticleButton
             type="submit"
-            className="w-full py-2.5 bg-white text-black font-bold text-xs uppercase tracking-wider rounded-full hover:bg-zinc-200 cursor-pointer"
+            status={duplicateSemAction.status}
+            pendingLabel="Duplicating"
+            successLabel="Duplicated"
+            errorLabel="Try again"
+            className="w-full py-3 uppercase tracking-wider"
           >
             Duplicate Setup
-          </button>
+          </ParticleButton>
         </form>
       </Modal>
     </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Bell, CheckCircle, WifiOff, X } from 'lucide-react';
 import Sidebar, { NavTab } from './components/Sidebar';
 import { useMarginData } from './hooks/useMarginData';
@@ -11,6 +11,8 @@ import { syncSemesterLifecycles } from './data/local/repositories/semesterRepo';
 import { purgeExpiredTrash } from './data/local/repositories/trashRepo';
 import { downloadSemesterCsv } from './services/csv/exporter';
 import { checkAndMarkDailyReminder } from './services/reminders/catchUpReminder';
+import { getLocalDateInTimezone } from './domain/semester/lifecycle';
+import { calculateSemesterOverall } from './domain/attendance/calculations';
 import OnboardingView from './features/onboarding/OnboardingView';
 import DashboardView from './features/dashboard/DashboardView';
 import CalendarView from './features/calendar/CalendarView';
@@ -19,6 +21,8 @@ import TimetableView from './features/timetable/TimetableView';
 import WhatIfView from './features/what-if/WhatIfView';
 import SettingsView from './features/settings/SettingsView';
 import TrashView from './features/trash/TrashView';
+import ProfileView from './features/profile/ProfileView';
+import NotificationsView from './features/notifications/NotificationsView';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
@@ -31,6 +35,8 @@ export default function App() {
   const [isOffline, setIsOffline] = useState<boolean>(
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
+  const [requestedSubjectId, setRequestedSubjectId] = useState<string | null>(null);
+  const [requestedDate, setRequestedDate] = useState<string | null>(null);
 
   const reminderCheckedForSemesterRef = useRef<string | null>(null);
 
@@ -44,9 +50,9 @@ export default function App() {
     occurrences,
     attendanceHistory,
     defaultTimezone,
+    studentName,
   } = useMarginData();
 
-  // Boot maintenance: timezone detection, semester lifecycle sweep, 90-day Trash purge
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -73,14 +79,12 @@ export default function App() {
     };
   }, []);
 
-  // Auto-dismiss notice banner after 5 seconds
   useEffect(() => {
     if (!noticeBanner) return;
     const timer = setTimeout(() => setNoticeBanner(null), 5000);
     return () => clearTimeout(timer);
   }, [noticeBanner]);
 
-  // Daily catch-up reminder check (at most once per local calendar day)
   useEffect(() => {
     if (!activeSemester) return;
     if (reminderCheckedForSemesterRef.current === activeSemester.id) return;
@@ -97,6 +101,24 @@ export default function App() {
         }
       }
     );
+  }, [activeSemester, subjects, occurrences]);
+
+  const notificationCount = useMemo(() => {
+    if (!activeSemester) return 0;
+    const todayLocal = getLocalDateInTimezone(activeSemester.timezone);
+    const activeIds = new Set(subjects.map((s) => s.id));
+    const activeOccs = occurrences.filter((o) => activeIds.has(o.subjectId));
+    let count = 0;
+    if (
+      activeOccs.some(
+        (o) => o.status === 'Pending' && o.classDate <= todayLocal
+      )
+    ) {
+      count += 1;
+    }
+    const overall = calculateSemesterOverall(subjects, activeOccs, activeSemester);
+    if (overall.meetsTarget === false) count += 1;
+    return count;
   }, [activeSemester, subjects, occurrences]);
 
   const handleSelectSemester = async (semesterId: string) => {
@@ -119,93 +141,105 @@ export default function App() {
     setNoticeBanner(`Exported CSV for "${targetSem.name}" offline.`);
   };
 
+  const handleQuickJumpSubject = (subjectId: string) => {
+    setRequestedSubjectId(subjectId);
+    setActiveTab('subjects');
+  };
+
+  const handleQuickJumpDate = (dateStr: string) => {
+    setRequestedDate(dateStr);
+    setActiveTab('calendar');
+  };
+
   const trashCount = trashedSemesters.length + trashedSubjects.length;
 
   return (
-    <div className="min-h-screen bg-bg-primary text-text-primary flex flex-col lg:flex-row relative">
-      <div className="absolute inset-0 bg-[linear-gradient(to_right,#303030_1px,transparent_1px),linear-gradient(to_bottom,#303030_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-[0.12] pointer-events-none" />
-
+    <div className="min-h-screen bg-bg-primary text-text-primary flex flex-col">
       <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         semesters={semesters}
         activeSemester={activeSemester}
+        subjects={subjects}
+        studentName={studentName}
         onSelectSemester={handleSelectSemester}
+        onQuickJumpSubject={handleQuickJumpSubject}
+        onQuickJumpDate={handleQuickJumpDate}
+        onExportCsv={
+          activeSemester ? () => handleExportCsv(activeSemester.id) : undefined
+        }
         trashCount={trashCount}
+        notificationCount={notificationCount}
       />
 
-      <main className="flex-1 lg:ml-[280px] mt-14 lg:mt-0 p-4 md:p-8 lg:p-10 pb-24 lg:pb-12 min-h-screen flex flex-col gap-5 z-10 min-w-0">
-        {/* Offline status pill */}
+      <main className="flex-1 w-full max-w-[1440px] mx-auto px-2.5 md:px-4 pt-17 lg:pt-19 pb-20 lg:pb-6 flex flex-col gap-2 min-w-0">
         {isOffline && (
-          <div className="bg-bg-secondary-surface border border-border-default rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs font-mono text-zinc-300">
-            <WifiOff size={14} className="text-amber-400 shrink-0" />
+          <div className="bg-bg-secondary-surface border border-border-default rounded-xl px-4 py-3 flex items-center gap-2 text-xs font-mono text-text-secondary">
+            <WifiOff size={14} className="text-amber-600 shrink-0" />
             <span>
               Offline mode — you can continue marking attendance and exporting CSVs.
             </span>
           </div>
         )}
 
-        {/* Storage / Validation Error Banner */}
         {errorBanner && (
           <div
             role="alert"
-            className="bg-red-950/50 border border-red-500/40 rounded-xl p-4 flex items-start justify-between gap-3 text-xs text-red-200"
+            className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start justify-between gap-2 text-xs text-red-800 dark:bg-red-950/50 dark:border-red-500/35 dark:text-red-200"
           >
             <div className="flex items-start gap-2.5">
-              <AlertTriangle size={16} className="text-red-400 shrink-0 mt-0.5" />
+              <AlertTriangle size={16} className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
               <span>{errorBanner}</span>
             </div>
             <button
               type="button"
               aria-label="Dismiss error"
               onClick={() => setErrorBanner(null)}
-              className="text-red-300 hover:text-white cursor-pointer"
+              className="text-red-600 hover:text-red-900 dark:text-red-400 dark:hover:text-red-200 cursor-pointer"
             >
               <X size={15} />
             </button>
           </div>
         )}
 
-        {/* Success / Notice Banner */}
         {noticeBanner && (
           <div
             role="status"
-            className="bg-emerald-950/35 border border-emerald-500/30 rounded-xl p-3.5 flex items-start justify-between gap-3 text-xs text-emerald-200"
+            className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-start justify-between gap-2 text-xs text-emerald-900 dark:bg-emerald-950/50 dark:border-emerald-500/35 dark:text-emerald-200"
           >
             <div className="flex items-center gap-2">
-              <CheckCircle size={15} className="text-emerald-400 shrink-0" />
+              <CheckCircle size={15} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>{noticeBanner}</span>
             </div>
             <button
               type="button"
               aria-label="Dismiss notice"
               onClick={() => setNoticeBanner(null)}
-              className="text-emerald-300 hover:text-white cursor-pointer"
+              className="text-emerald-700 hover:text-emerald-950 dark:text-emerald-400 dark:hover:text-emerald-200 cursor-pointer"
             >
               <X size={15} />
             </button>
           </div>
         )}
 
-        {/* Daily Catch-Up Reminder (max once per local calendar day) */}
         {reminderBanner && activeSemester && (
-          <div className="bg-bg-secondary-surface border border-amber-500/35 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="flex items-start gap-2.5 text-amber-200">
-              <Bell size={15} className="text-amber-400 shrink-0 mt-0.5" />
+          <div className="bg-bg-secondary-surface border border-amber-300 dark:border-amber-500/40 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="flex items-start gap-2.5 text-amber-900 dark:text-amber-200">
+              <Bell size={15} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <span>
                 Catch-up reminder ({reminderBanner.localDate}): You have{' '}
                 <strong>{reminderBanner.pendingCount}</strong> unresolved Pending
                 class{reminderBanner.pendingCount === 1 ? '' : 'es'} up to today.
               </span>
             </div>
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => {
                   setReminderBanner(null);
                   setActiveTab('calendar');
                 }}
-                className="px-3 py-1.5 rounded-lg bg-white text-black font-bold text-[11px] uppercase tracking-wider cursor-pointer"
+                className="px-3.5 py-1.5 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] font-semibold text-[11px] uppercase tracking-wider cursor-pointer"
               >
                 Review Pending
               </button>
@@ -213,7 +247,7 @@ export default function App() {
                 type="button"
                 onClick={() => setReminderBanner(null)}
                 aria-label="Dismiss reminder"
-                className="p-1.5 text-zinc-400 hover:text-white cursor-pointer"
+                className="p-1.5 text-text-secondary hover:text-text-primary cursor-pointer"
               >
                 <X size={14} />
               </button>
@@ -221,8 +255,20 @@ export default function App() {
           </div>
         )}
 
-        {/* Main Screen Router */}
-        {activeTab === 'trash' ? (
+        {activeTab === 'profile' ? (
+          <ProfileView
+            studentName={studentName}
+            onError={setErrorBanner}
+            onNotice={setNoticeBanner}
+          />
+        ) : activeTab === 'notifications' ? (
+          <NotificationsView
+            semester={activeSemester}
+            subjects={subjects}
+            occurrences={occurrences}
+            onNavigate={setActiveTab}
+          />
+        ) : activeTab === 'trash' ? (
           <TrashView
             trashedSubjects={trashedSubjects}
             trashedSemesters={trashedSemesters}
@@ -250,8 +296,10 @@ export default function App() {
             {activeTab === 'dashboard' && (
               <DashboardView
                 semester={activeSemester}
+                semesters={semesters}
                 subjects={subjects}
                 occurrences={occurrences}
+                onSelectSemester={handleSelectSemester}
                 onNavigate={setActiveTab}
                 onError={setErrorBanner}
                 onNotice={setNoticeBanner}
@@ -264,6 +312,7 @@ export default function App() {
                 subjects={subjects}
                 occurrences={occurrences}
                 attendanceHistory={attendanceHistory}
+                requestedDate={requestedDate}
                 onError={setErrorBanner}
                 onNotice={setNoticeBanner}
               />
@@ -275,6 +324,7 @@ export default function App() {
                 subjects={subjects}
                 occurrences={occurrences}
                 attendanceHistory={attendanceHistory}
+                requestedSubjectId={requestedSubjectId}
                 onError={setErrorBanner}
                 onNotice={setNoticeBanner}
               />

@@ -1,39 +1,53 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Margin — Offline</title>
-    <style>
-      body {
-        margin: 0;
-        min-height: 100vh;
-        display: grid;
-        place-items: center;
-        background: #212121;
-        color: #ffffff;
-        font-family: system-ui, -apple-system, sans-serif;
-        padding: 24px;
-      }
-      .card {
-        max-width: 440px;
-        background: #181818;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        border-radius: 16px;
-        padding: 24px;
-      }
-      h1 { margin: 0 0 8px; font-size: 20px; }
-      p { margin: 0; color: #cdcdcd; font-size: 14px; line-height: 1.5; }
-    </style>
-  </head>
-  <body>
-    <main class="card">
-      <h1>Margin is running offline</h1>
-      <p>
-        Your semesters, subjects, timetable, and attendance are stored locally on
-        this device in IndexedDB. Return to the app shell to continue marking
-        classes and exporting CSV backups offline.
-      </p>
-    </main>
-  </body>
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Margin — Offline</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #f3f4f6;
+      color: #111315;
+      font-family: "Archivo", system-ui, sans-serif;
+      padding: 24px;
+    }
+
+    .card {
+      max-width: 440px;
+      background: #ffffff;
+      border: 1px solid rgba(17, 19, 21, 0.08);
+      border-radius: 12px;
+      padding: 28px;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+
+    p {
+      margin: 0;
+      color: #5a606d;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+
+<body>
+  <main class="card">
+    <h1>Margin is running offline</h1>
+    <p>
+      Your semesters, subjects, timetable, and attendance are saved locally on
+      this device. Return to the app to continue marking classes and exporting
+      CSV backups offline.
+    </p>
+  </main>
+</body>
+
 </html>

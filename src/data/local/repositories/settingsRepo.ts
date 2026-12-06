@@ -1,12 +1,13 @@
 import { MarginDB, db as defaultDb } from '../db';
 import { LOCAL_NAMESPACE, LocalSetting, TxResult } from '../../../domain/types';
 import { detectDeviceTimezone, isValidTimezone } from '../../../domain/semester/lifecycle';
-import { DomainTxError, runLocalTx } from './tx';
+import { runLocalTx } from './tx';
 
 export const SETTING_KEYS = {
   DEFAULT_TIMEZONE: 'default_timezone',
   ACTIVE_SEMESTER_ID: 'active_semester_id',
   LAST_REMINDER_DATE: 'last_reminder_local_date',
+  STUDENT_NAME: 'student_name',
 } as const;
 
 function makeKey(settingKey: string, namespace: string = LOCAL_NAMESPACE): string {
@@ -77,4 +78,19 @@ export async function setActiveSemesterId(
   database: MarginDB = defaultDb
 ): Promise<TxResult<LocalSetting>> {
   return setSetting(SETTING_KEYS.ACTIVE_SEMESTER_ID, semesterId, database);
+}
+
+export async function setStudentName(
+  name: string,
+  database: MarginDB = defaultDb
+): Promise<TxResult<LocalSetting>> {
+  const trimmed = name.trim();
+  if (!trimmed) {
+    return {
+      ok: false,
+      code: 'VALIDATION_ERROR',
+      message: 'Please enter a student name.',
+    };
+  }
+  return setSetting(SETTING_KEYS.STUDENT_NAME, trimmed, database);
 }

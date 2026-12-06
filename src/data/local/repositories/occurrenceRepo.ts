@@ -7,7 +7,10 @@ import {
   TxResult,
 } from '../../../domain/types';
 import { getLocalDateInTimezone } from '../../../domain/semester/lifecycle';
-import { createUuid } from '../../../domain/recurrence/engine';
+import {
+  createUuid,
+  shouldRetainOccurrenceOnDelete,
+} from '../../../domain/recurrence/engine';
 import { DomainTxError, runLocalTx } from './tx';
 
 /**
@@ -165,4 +168,76 @@ export async function addExtraOccurrenceToday(
       return occurrence;
     }
   );
+}
+
+/**
+ * Delete an Extra class occurrence (and its audit history).
+ * Recurring classes cannot be deleted here — use Safe Delete in Timetable instead.
+ */
+export async function deleteExtraOccurrence(
+  occurrenceId: string,
+  database: MarginDB = defaultDb
+): Promise<TxResult<LocalOccurrence>> {
+  return runLocalTx(
+    database,
+    'rw',
+    [database.occurrences, database.attendanceHistory],
+    async () => {
+      const existing = await database.occurrences.get(occurrenceId);
+      if (!existing || existing.deletedAt !== null) {
+        throw new DomainTxError('NOT_FOUND', 'Class occurrence not found.');
+      }
+      if (existing.origin !== 'extra') {
+        throw new DomainTxError(
+          'VALIDATION_ERROR',
+          'Only Extra classes can be deleted directly. Use Safe Delete in Timetable for recurring classes.'
+        );
+      }
+
+      await database.attendanceHistory
+        .where('occurrenceId')
+        .equals(occurrenceId)
+        .delete();
+      await database.occurrences.delete(occurrenceId);
+      return existing;
+    }
+  );
+}
+
+/**
+ * Shared deletion cleanup for Safe Delete (slot) and Soft Delete (subject):
+ * - Retains marked occurrences on classDate <= todayLocal, tagging them 'Deleted'
+ *   and detaching recurringSlotId so counts and history remain intact.
+ * - Soft-deletes future occurrences (classDate > todayLocal) and unmarked Pending ones.
+ */
+export async function pruneOccurrencesOnDelete(
+  occurrences: readonly LocalOccurrence[],
+  todayLocal: string,
+  nowIso: string,
+  database: MarginDB
+): Promise<{ removedCount: number; retainedCount: number }> {
+  let removedCount = 0;
+  let retainedCount = 0;
+
+  for (const occ of occurrences) {
+    if (occ.deletedAt !== null) continue;
+    if (shouldRetainOccurrenceOnDelete(occ, todayLocal)) {
+      await database.occurrences.put({
+        ...occ,
+        recurringSlotId: null,
+        provenanceTag: 'Deleted',
+        updatedAt: nowIso,
+      });
+      retainedCount += 1;
+    } else {
+      await database.occurrences.put({
+        ...occ,
+        deletedAt: nowIso,
+        updatedAt: nowIso,
+      });
+      removedCount += 1;
+    }
+  }
+
+  return { removedCount, retainedCount };
 }

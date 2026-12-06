@@ -1,50 +1,128 @@
-@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700;800;900&family=Geist:wght@300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Part 2 Design-Scheme Token Layer */
+:root {
+  color-scheme: light;
+  --surface-canvas: #f3f4f6;
+  --surface-card: #ffffff;
+  --surface-subtle: #f6f7f9;
+  --surface-muted: #ebedf0;
+  --surface-obsidian: #111315;
+
+  --ink-primary: #111315;
+  --ink-secondary: #5a606d;
+  --ink-muted: #8a909d;
+
+  --accent-mint: #4ade80;
+  --accent-mint-strong: #16a34a;
+  --accent-mint-soft: rgba(74, 222, 128, 0.22);
+
+  --border-hairline: rgba(17, 19, 21, 0.08);
+  --border-strong: rgba(17, 19, 21, 0.16);
+  --border-faint: rgba(17, 19, 21, 0.04);
+
+  --font-display-family: "Archivo Black", "Archivo", ui-sans-serif, sans-serif;
+}
+
+html.dark {
+  color-scheme: dark;
+  --surface-canvas: #0b0d10;
+  --surface-card: #14171c;
+  --surface-subtle: #1b1f26;
+  --surface-muted: #242933;
+  --surface-obsidian: #f3f4f6;
+
+  --ink-primary: #f3f4f6;
+  --ink-secondary: #a1a8b3;
+  --ink-muted: #717887;
+
+  --accent-mint: #4ade80;
+  --accent-mint-strong: #22c55e;
+  --accent-mint-soft: rgba(74, 222, 128, 0.16);
+
+  --border-hairline: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --border-faint: rgba(255, 255, 255, 0.05);
+}
 
 @theme {
-  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Archivo", ui-sans-serif, system-ui, sans-serif;
 
-  /* Custom Theme Palette matching the provided Stylesheet guide */
-  --color-bg-primary: #212121;
-  --color-bg-secondary: #303030;
-  --color-bg-secondary-surface: #181818;
-  --color-bg-tertiary: #414141;
-  --color-bg-elevated-primary: #1b1b1b;
-  --color-bg-elevated-secondary: #000000;
-  
-  --color-text-primary: #ffffff;
-  --color-text-secondary: #cdcdcd;
-  --color-text-tertiary: #afafaf;
-  
-  --color-border-default: #ffffff26;
-  --color-border-heavy: #fff3;
-  --color-border-light: #ffffff0d;
+  --color-bg-primary: var(--surface-canvas);
+  --color-bg-secondary: var(--surface-subtle);
+  --color-bg-secondary-surface: var(--surface-card);
+  --color-bg-tertiary: var(--surface-muted);
+  --color-bg-elevated-primary: var(--surface-card);
+  --color-bg-elevated-secondary: var(--surface-obsidian);
+
+  --color-text-primary: var(--ink-primary);
+  --color-text-secondary: var(--ink-secondary);
+  --color-text-tertiary: var(--ink-muted);
+
+  --color-accent-mint: var(--accent-mint);
+  --color-accent-mint-strong: var(--accent-mint-strong);
+
+  --color-border-default: var(--border-hairline);
+  --color-border-heavy: var(--border-strong);
+  --color-border-light: var(--border-faint);
 }
 
 body {
-  background-color: #212121;
-  color: #ffffff;
-  font-family: "Hanken Grotesk", sans-serif;
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+  font-family: "Archivo", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Custom Scrollbar styled for modern dark grey theme */
+@utility font-display {
+  font-family: var(--font-display-family);
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display-family);
+  font-weight: 400;
+  font-synthesis: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Custom Scrollbar styled for light bento theme */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #212121;
+  background: var(--surface-canvas);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #303030;
-  border-radius: 4px;
+  background: rgba(17, 19, 21, 0.16);
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #414141;
+  background: rgba(17, 19, 21, 0.28);
 }
 
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+}
 
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.3);
+}

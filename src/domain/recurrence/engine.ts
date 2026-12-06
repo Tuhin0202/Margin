@@ -19,8 +19,8 @@ export function createUuid(): string {
 }
 
 /**
- * Generate Pending occurrences tagged 'Added' for every matching weekday across
- * the entire semester date range [startDate, endDate], including past dates.
+ * Generate Pending occurrences tagged 'Added' for matching weekdays inside
+ * [max(semester.startDate, slot.effectiveFrom), semester.endDate].
  * Skips any date that already has a non-deleted occurrence for this slot.
  */
 export function generateOccurrencesForSlot(
@@ -39,7 +39,14 @@ export function generateOccurrencesForSlot(
       .map((o) => o.classDate)
   );
 
-  const dates = enumerateDatesInRange(semester.startDate, semester.endDate);
+  const rangeStart =
+    slot.effectiveFrom && slot.effectiveFrom > semester.startDate
+      ? slot.effectiveFrom
+      : semester.startDate;
+  const dates =
+    rangeStart <= semester.endDate
+      ? enumerateDatesInRange(rangeStart, semester.endDate)
+      : [];
   const created: LocalOccurrence[] = [];
 
   for (const classDate of dates) {
@@ -143,4 +150,16 @@ export function reconcileOccurrencesForDateRange(
       preservedOutOfRange,
     },
   };
+}
+
+/**
+ * Determine whether an occurrence should be kept (tagged 'Deleted') when its
+ * recurring slot or subject is deleted: keep only up to todayLocal when marked
+ * (Attended, Missed, or Off); remove all future or unmarked Pending classes.
+ */
+export function shouldRetainOccurrenceOnDelete(
+  occurrence: Pick<LocalOccurrence, 'classDate' | 'status'>,
+  todayLocal: string
+): boolean {
+  return occurrence.classDate <= todayLocal && occurrence.status !== 'Pending';
 }
