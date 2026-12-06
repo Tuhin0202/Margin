@@ -4,6 +4,43 @@ export const REOPEN_AUTO_ARCHIVE_MS = 24 * 60 * 60 * 1000;
 export const TRASH_RETENTION_DAYS = 90;
 export const TRASH_RETENTION_MS = TRASH_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
+export const IANA_TIMEZONE_ALIASES: Readonly<Record<string, string>> = {
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Katmandu': 'Asia/Kathmandu',
+  'Asia/Dacca': 'Asia/Dhaka',
+  'Asia/Rangoon': 'Asia/Yangon',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+  'Asia/Ashkhabad': 'Asia/Ashgabat',
+  'Asia/Chungking': 'Asia/Shanghai',
+  'Asia/Chongqing': 'Asia/Shanghai',
+  'Asia/Harbin': 'Asia/Shanghai',
+  'Asia/Kashgar': 'Asia/Urumqi',
+  'Asia/Ulan_Bator': 'Asia/Ulaanbaatar',
+  'Asia/Macao': 'Asia/Macau',
+  'Asia/Thimbu': 'Asia/Thimphu',
+  'Asia/Ujung_Pandang': 'Asia/Makassar',
+  'Asia/Tel_Aviv': 'Asia/Jerusalem',
+  'Europe/Kiev': 'Europe/Kyiv',
+  'Europe/Uzhgorod': 'Europe/Kyiv',
+  'Europe/Zaporozhye': 'Europe/Kyiv',
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+  'America/Godthab': 'America/Nuuk',
+  'Pacific/Ponape': 'Pacific/Pohnpei',
+  'Pacific/Truk': 'Pacific/Chuuk',
+  'Pacific/Enderbury': 'Pacific/Kanton',
+  'Pacific/Samoa': 'Pacific/Pago_Pago',
+  'Etc/UTC': 'UTC',
+  'Etc/UCT': 'UTC',
+  'Etc/GMT': 'UTC',
+  GMT: 'UTC',
+};
+
+export function normalizeTimezoneId(tz: string): string {
+  const trimmed = tz.trim();
+  if (!trimmed) return 'UTC';
+  return IANA_TIMEZONE_ALIASES[trimmed] ?? trimmed;
+}
+
 export function isValidTimezone(tz: string): boolean {
   if (!tz || typeof tz !== 'string') return false;
   try {
@@ -16,8 +53,12 @@ export function isValidTimezone(tz: string): boolean {
 
 export function detectDeviceTimezone(): string {
   try {
-    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (tz && isValidTimezone(tz)) return tz;
+    const raw = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (raw) {
+      const normalized = normalizeTimezoneId(raw);
+      if (isValidTimezone(normalized)) return normalized;
+      if (isValidTimezone(raw)) return raw;
+    }
   } catch {
     // Fallback below
   }

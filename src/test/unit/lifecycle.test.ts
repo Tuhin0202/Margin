@@ -6,6 +6,8 @@ import {
   getLocalDateInTimezone,
   getRemainingTrashDays,
   isTrashExpired,
+  isValidTimezone,
+  normalizeTimezoneId,
 } from '../../domain/semester/lifecycle';
 import {
   formatTimezoneLocalPreview,
@@ -209,8 +211,30 @@ describe('recurrence generation and date-range reconciliation', () => {
     expect(utc.offsetMinutes).toBe(0);
 
     const options = getTimezoneOptions(['Asia/Kolkata']);
-    expect(options.length).toBeGreaterThanOrEqual(20);
-    expect(options.some((o) => o.id === 'Asia/Kolkata')).toBe(true);
+    expect(options.length).toBeGreaterThanOrEqual(50);
+    const india = options.find((o) => o.id === 'Asia/Kolkata');
+    expect(india).toBeDefined();
+    expect(india?.label).toBe('Chennai, Kolkata, Mumbai, New Delhi');
+    expect(india?.offsetLabel).toBe('UTC+05:30');
+    expect(india?.searchText).toContain('chennai');
+    expect(india?.searchText).toContain('mumbai');
+    expect(india?.searchText).toContain('new delhi');
+    expect(india?.searchText).toContain('india');
+    expect(india?.searchText).toContain('calcutta');
+
+    expect(normalizeTimezoneId('Asia/Calcutta')).toBe('Asia/Kolkata');
+    expect(options.every((o) => isValidTimezone(o.id))).toBe(true);
+    expect(
+      options.some(
+        (o) => o.id === 'Asia/Colombo' && o.label === 'Sri Jayawardenepura'
+      )
+    ).toBe(true);
+    expect(
+      options.some((o) => o.id === 'Asia/Kathmandu' && o.label === 'Kathmandu')
+    ).toBe(true);
+    expect(
+      options.some((o) => o.id === 'Asia/Dhaka' && o.label === 'Dhaka')
+    ).toBe(true);
     expect(formatTimezoneLocalPreview('Asia/Kolkata')).not.toBe('');
   });
 });

@@ -159,9 +159,9 @@ describe('Margin v1 App flow', () => {
     });
     fireEvent.change(tzFilter, { target: { value: 'Tokyo' } });
     fireEvent.click(
-      await screen.findByRole('option', { name: /Asia\/Tokyo/i })
+      await screen.findByRole('option', { name: /Osaka, Sapporo, Tokyo/i })
     );
-    expect(appTzTrigger).toHaveTextContent(/Asia\/Tokyo/);
+    expect(appTzTrigger).toHaveTextContent(/Osaka, Sapporo, Tokyo/);
     fireEvent.click(
       screen.getByRole('button', { name: /Update Default Timezone/i })
     );
@@ -173,7 +173,7 @@ describe('Margin v1 App flow', () => {
       )
     ).toBeInTheDocument();
 
-    // Select a real IANA timezone in Active Semester Timezone selector
+    // Select India by searching "Mumbai" and confirm "Chennai, Kolkata, Mumbai, New Delhi" works in Active Semester Timezone selector
     const semTzTrigger = screen.getByRole('combobox', {
       name: /Semester Timezone/i,
     });
@@ -181,11 +181,15 @@ describe('Margin v1 App flow', () => {
     const semTzFilter = await screen.findByRole('textbox', {
       name: /Filter timezones/i,
     });
-    fireEvent.change(semTzFilter, { target: { value: 'New_York' } });
+    fireEvent.change(semTzFilter, { target: { value: 'Mumbai' } });
     fireEvent.click(
-      await screen.findByRole('option', { name: /America\/New_York/i })
+      await screen.findByRole('option', {
+        name: /Chennai, Kolkata, Mumbai, New Delhi/i,
+      })
     );
-    expect(semTzTrigger).toHaveTextContent(/America\/New_York/);
+    expect(semTzTrigger).toHaveTextContent(
+      /Chennai, Kolkata, Mumbai, New Delhi/
+    );
 
     // Verify Archive UndoButton enters pending undo window and cancels on click
     const archiveBtn = screen.getByRole('button', { name: 'Archive' });
@@ -348,57 +352,57 @@ describe('Margin v1 App flow', () => {
       fireEvent(window, new Event('resize'));
     }
 
-  // Settings Reset All Data: desktop uses default Modal, mobile uses drawer, requires typing student name + 1s hold
-  fireEvent.click(document.getElementById('nav-settings')!);
-  expect(
-    await screen.findByRole('heading', { name: 'Settings' })
-  ).toBeInTheDocument();
-
-  fireEvent.click(screen.getByRole('button', { name: /Reset All Data/i }));
-  await waitFor(() => {
+    // Settings Reset All Data: desktop uses default Modal, mobile uses drawer, requires typing student name + 1s hold
+    fireEvent.click(document.getElementById('nav-settings')!);
     expect(
-      screen.getByRole('dialog', { name: /Reset All Data/i })
+      await screen.findByRole('heading', { name: 'Settings' })
     ).toBeInTheDocument();
-    expect(document.querySelector('[data-drawer-mode="mobile"]')).toBeNull();
-  });
-  const desktopHoldBtn = screen.getByRole('button', {
-    name: /Hold to Reset All Data/i,
-  });
-  expect(desktopHoldBtn).toBeDisabled();
-  fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
-
-  try {
-    window.innerWidth = 390;
-    fireEvent(window, new Event('resize'));
 
     fireEvent.click(screen.getByRole('button', { name: /Reset All Data/i }));
     await waitFor(() => {
-      expect(document.querySelector('[data-drawer-mode="mobile"]')).not.toBeNull();
+      expect(
+        screen.getByRole('dialog', { name: /Reset All Data/i })
+      ).toBeInTheDocument();
+      expect(document.querySelector('[data-drawer-mode="mobile"]')).toBeNull();
     });
-
-    const nameInput = screen.getByLabelText(/Type your name/i);
-    const mobileHoldBtn = screen.getByRole('button', {
+    const desktopHoldBtn = screen.getByRole('button', {
       name: /Hold to Reset All Data/i,
     });
-    expect(mobileHoldBtn).toBeDisabled();
+    expect(desktopHoldBtn).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /Cancel/i }));
 
-    fireEvent.change(nameInput, { target: { value: 'Wrong' } });
-    expect(mobileHoldBtn).toBeDisabled();
+    try {
+      window.innerWidth = 390;
+      fireEvent(window, new Event('resize'));
 
-    fireEvent.change(nameInput, { target: { value: 'Tuhin' } });
-    expect(mobileHoldBtn).not.toBeDisabled();
+      fireEvent.click(screen.getByRole('button', { name: /Reset All Data/i }));
+      await waitFor(() => {
+        expect(document.querySelector('[data-drawer-mode="mobile"]')).not.toBeNull();
+      });
 
-    fireEvent.keyDown(mobileHoldBtn, { key: ' ' });
-    await new Promise((resolve) => setTimeout(resolve, 1150));
+      const nameInput = screen.getByLabelText(/Type your name/i);
+      const mobileHoldBtn = screen.getByRole('button', {
+        name: /Hold to Reset All Data/i,
+      });
+      expect(mobileHoldBtn).toBeDisabled();
 
-    expect(
-      await screen.findByText(/Create Your First Semester/i, {}, { timeout: 3000 })
-    ).toBeInTheDocument();
-    expect(await db.semesters.count()).toBe(0);
-    expect(await db.settings.count()).toBe(0);
-  } finally {
-    window.innerWidth = prevWidth;
-    fireEvent(window, new Event('resize'));
-  }
-}, 20000);
+      fireEvent.change(nameInput, { target: { value: 'Wrong' } });
+      expect(mobileHoldBtn).toBeDisabled();
+
+      fireEvent.change(nameInput, { target: { value: 'Tuhin' } });
+      expect(mobileHoldBtn).not.toBeDisabled();
+
+      fireEvent.keyDown(mobileHoldBtn, { key: ' ' });
+      await new Promise((resolve) => setTimeout(resolve, 1150));
+
+      expect(
+        await screen.findByText(/Create Your First Semester/i, {}, { timeout: 3000 })
+      ).toBeInTheDocument();
+      expect(await db.semesters.count()).toBe(0);
+      expect(await db.settings.count()).toBe(0);
+    } finally {
+      window.innerWidth = prevWidth;
+      fireEvent(window, new Event('resize'));
+    }
+  }, 20000);
 });
