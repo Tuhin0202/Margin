@@ -604,6 +604,7 @@ export default function CalendarView({
                             <button
                               key={dateKey}
                               type="button"
+                              data-calendar-day="true"
                               tabIndex={isActivePane ? 0 : -1}
                               onClick={() => setSelectedDate(dateKey)}
                               aria-pressed={isSelected}

@@ -451,156 +451,160 @@ export default function ParticleButton({
     }
 
     const rect = event.currentTarget.getBoundingClientRect();
+    const localScale =
+      rect.width > 0 && event.currentTarget.offsetWidth > 0
+        ? event.currentTarget.offsetWidth / rect.width
+        : 1;
     pressXRef.current =
       event.clientX === 0 && event.clientY === 0
         ? null
-        : event.clientX - rect.left;
+        : (event.clientX - rect.left) * localScale;
 
-    if (resetRef.current) {
-      clearTimeout(resetRef.current);
-      resetRef.current = null;
-    }
+  if (resetRef.current) {
+    clearTimeout(resetRef.current);
+    resetRef.current = null;
+  }
 
-    if (controlledStatus !== undefined) {
-      onClick?.(event);
-      return;
-    }
+  if (controlledStatus !== undefined) {
+    onClick?.(event);
+    return;
+  }
 
-    runRef.current += 1;
-    const run = runRef.current;
-    setInternalStatus('pending');
+  runRef.current += 1;
+  const run = runRef.current;
+  setInternalStatus('pending');
 
-    const executeAction = () => {
-      if (run !== runRef.current) return;
-      try {
-        const result = onClick?.(event);
-        if (event.defaultPrevented) {
-          setInternalStatus('idle');
-          return;
-        }
-        if (!isPromiseLike(result)) {
-          settle('success');
-          onSuccess?.();
-          return;
-        }
-        Promise.resolve(result).then(
-          () => {
-            if (run === runRef.current) {
-              settle('success');
-              onSuccess?.();
-            }
-          },
-          (error: unknown) => {
-            if (run === runRef.current) {
-              settle('error');
-              onError?.(error);
-            }
-          }
-        );
-      } catch (error) {
-        if (run === runRef.current) {
-          settle('error');
-          onError?.(error);
-        }
+  const executeAction = () => {
+    if (run !== runRef.current) return;
+    try {
+      const result = onClick?.(event);
+      if (event.defaultPrevented) {
+        setInternalStatus('idle');
+        return;
       }
-    };
-
-    if (minPendingMs > 0) {
-      resetRef.current = setTimeout(() => {
-        resetRef.current = null;
-        executeAction();
-      }, minPendingMs);
-    } else {
-      executeAction();
+      if (!isPromiseLike(result)) {
+        settle('success');
+        onSuccess?.();
+        return;
+      }
+      Promise.resolve(result).then(
+        () => {
+          if (run === runRef.current) {
+            settle('success');
+            onSuccess?.();
+          }
+        },
+        (error: unknown) => {
+          if (run === runRef.current) {
+            settle('error');
+            onError?.(error);
+          }
+        }
+      );
+    } catch (error) {
+      if (run === runRef.current) {
+        settle('error');
+        onError?.(error);
+      }
     }
   };
 
-  const label = (() => {
-    switch (status) {
-      case 'pending':
-        return (
-          <>
-            <Spinner />
-            {pendingLabel}
-          </>
-        );
-      case 'success':
-        return (
-          <>
-            <CheckMark />
-            {successLabel}
-          </>
-        );
-      case 'error':
-        return (
-          <>
-            <AlertCircle aria-hidden="true" className="size-3.5 shrink-0" />
-            {errorLabel}
-          </>
-        );
-      default:
-        return (
-          <>
-            {children}
-            {icon}
-          </>
-        );
-    }
-  })();
+  if (minPendingMs > 0) {
+    resetRef.current = setTimeout(() => {
+      resetRef.current = null;
+      executeAction();
+    }, minPendingMs);
+  } else {
+    executeAction();
+  }
+};
 
-  return (
-    <MotionConfig reducedMotion="user">
-      <span aria-live="polite" className="sr-only">
-        {status === 'pending' && pendingLabel}
-        {status === 'success' && successLabel}
-        {status === 'error' && errorLabel}
-      </span>
-      <motion.button
-        animate={width === undefined ? undefined : { width }}
-        aria-busy={status === 'pending' || undefined}
-        aria-disabled={status === 'pending' || undefined}
-        className={cn(
-          'group/status relative inline-flex items-center justify-center overflow-visible rounded-full px-5 py-2.5 text-xs font-semibold transition-[background-color,color,opacity] duration-200 ease-out cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16A34A]',
-          VARIANT_CLASSES[variant],
-          status === 'error' && 'bg-red-600 text-white hover:bg-red-700',
-          className
-        )}
-        data-status={status}
-        disabled={disabled}
-        onClick={handleClick}
-        ref={buttonRef}
-        transition={shouldReduceMotion ? { duration: 0 } : WIDTH_TRANSITION}
-        type={type}
-        {...props}
+const label = (() => {
+  switch (status) {
+    case 'pending':
+      return (
+        <>
+          <Spinner />
+          {pendingLabel}
+        </>
+      );
+    case 'success':
+      return (
+        <>
+          <CheckMark />
+          {successLabel}
+        </>
+      );
+    case 'error':
+      return (
+        <>
+          <AlertCircle aria-hidden="true" className="size-3.5 shrink-0" />
+          {errorLabel}
+        </>
+      );
+    default:
+      return (
+        <>
+          {children}
+          {icon}
+        </>
+      );
+  }
+})();
+
+return (
+  <MotionConfig reducedMotion="user">
+    <span aria-live="polite" className="sr-only">
+      {status === 'pending' && pendingLabel}
+      {status === 'success' && successLabel}
+      {status === 'error' && errorLabel}
+    </span>
+    <motion.button
+      animate={width === undefined ? undefined : { width }}
+      aria-busy={status === 'pending' || undefined}
+      aria-disabled={status === 'pending' || undefined}
+      className={cn(
+        'group/status relative inline-flex items-center justify-center overflow-visible rounded-full px-5 py-2.5 text-xs font-semibold transition-[background-color,color,opacity] duration-200 ease-out cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#16A34A]',
+        VARIANT_CLASSES[variant],
+        status === 'error' && 'bg-red-600 text-white hover:bg-red-700',
+        className
+      )}
+      data-status={status}
+      disabled={disabled}
+      onClick={handleClick}
+      ref={buttonRef}
+      transition={shouldReduceMotion ? { duration: 0 } : WIDTH_TRANSITION}
+      type={type}
+      {...props}
+    >
+      {burst && (
+        <Burst
+          color={burst.color}
+          key={burst.id}
+          onDone={() => setBurst(null)}
+          originX={burst.originX}
+        />
+      )}
+      <motion.span
+        animate={shake}
+        className="relative -my-2 flex items-center justify-center self-stretch overflow-hidden py-2"
+        ref={contentRef}
       >
-        {burst && (
-          <Burst
-            color={burst.color}
-            key={burst.id}
-            onDone={() => setBurst(null)}
-            originX={burst.originX}
-          />
-        )}
-        <motion.span
-          animate={shake}
-          className="relative -my-2 flex items-center justify-center self-stretch overflow-hidden py-2"
-          ref={contentRef}
-        >
-          <AnimatePresence initial={false} mode="popLayout">
-            <motion.span
-              animate={{ opacity: 1, y: 0 }}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap"
-              data-label={status}
-              exit={{ opacity: 0, y: -8 }}
-              initial={{ opacity: 0, y: 8 }}
-              key={status}
-              transition={LABEL_TRANSITION}
-            >
-              {label}
-            </motion.span>
-          </AnimatePresence>
-        </motion.span>
-      </motion.button>
-    </MotionConfig>
-  );
+        <AnimatePresence initial={false} mode="popLayout">
+          <motion.span
+            animate={{ opacity: 1, y: 0 }}
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap"
+            data-label={status}
+            exit={{ opacity: 0, y: -8 }}
+            initial={{ opacity: 0, y: 8 }}
+            key={status}
+            transition={LABEL_TRANSITION}
+          >
+            {label}
+          </motion.span>
+        </AnimatePresence>
+      </motion.span>
+    </motion.button>
+  </MotionConfig>
+);
 }

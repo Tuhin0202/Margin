@@ -131,7 +131,7 @@ export function OccurrenceCard({
                   : `Mark as ${btn.label}`
               }
               onClick={() => onToggleStatus(occurrence.id, btn.status)}
-              className={`py-2 px-2 rounded-full border text-[11px] font-mono font-semibold uppercase tracking-wider flex items-center justify-center gap-1.5 transition-colors duration-150 cursor-pointer ${isActive
+              className={`py-2 px-2 max-lg:px-1 rounded-full border text-[11px] font-mono font-semibold uppercase tracking-wider max-lg:tracking-[0.02em] flex items-center justify-center gap-1.5 max-lg:gap-1 transition-colors duration-150 cursor-pointer ${isActive
                 ? btn.activeClass
                 : 'bg-bg-secondary text-text-secondary border-border-default hover:text-text-primary hover:border-border-heavy'
                 }`}

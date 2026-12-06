@@ -133,6 +133,13 @@ body {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Mobile-only 115% button sizing (< 1024px / lg breakpoint), keeping desktop untouched */
+@media (max-width: 1023px) {
+  button:not([data-calendar-day="true"]):not([data-card-trigger="true"]):not([data-smooth-tab="true"]):not([data-mobile-nav="true"]) {
+    zoom: 1.15;
+  }
+}
+
 /* Custom Scrollbar styled for light bento theme */
 ::-webkit-scrollbar {
   width: 6px;

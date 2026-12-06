@@ -360,6 +360,7 @@ export function SubjectTile({
       <button
         ref={triggerRef}
         type="button"
+        data-card-trigger="true"
         aria-expanded={sharedInPanel}
         onClick={(e: MouseEvent) => openTile(e.detail === 0)}
         className="w-full bg-bg-secondary-surface p-4 md:p-5 rounded-xl border border-border-default hover:border-border-heavy transition-colors text-left flex flex-col justify-between gap-4 cursor-pointer"

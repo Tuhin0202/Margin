@@ -205,11 +205,11 @@ export default function SmoothTab({
         const r = tab?.getBoundingClientRect();
         return r
           ? {
-              left: (r.left - box.left) / scale,
-              width: r.width / scale,
-              top: (r.top - box.top) / scale,
-              height: r.height / scale,
-            }
+            left: (r.left - box.left) / scale,
+            width: r.width / scale,
+            top: (r.top - box.top) / scale,
+            height: r.height / scale,
+          }
           : { left: 0, width: 0, top: 0, height: 0 };
       });
       paint(progress.get());
@@ -398,8 +398,9 @@ export default function SmoothTab({
               <button
                 aria-controls={panelId(i)}
                 aria-selected={isSelected}
+                data-smooth-tab="true"
                 className={cn(
-                  'relative flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 font-sans text-xs font-semibold cursor-pointer',
+                  'relative flex shrink-0 items-center gap-1.5 max-lg:gap-[7px] rounded-full px-3.5 py-1.5 max-lg:px-4 max-lg:py-[7px] font-sans text-xs max-lg:text-[13.8px] font-semibold cursor-pointer',
                   'text-text-secondary transition-colors duration-150 ease-out hover:text-text-primary',
                   'outline-none focus-visible:outline-2 focus-visible:outline-[#16A34A] focus-visible:outline-offset-2'
                 )}
@@ -414,7 +415,7 @@ export default function SmoothTab({
                 tabIndex={isSelected ? 0 : -1}
                 type="button"
               >
-                {Icon && <Icon aria-hidden="true" className="size-3.5" />}
+                {Icon && <Icon aria-hidden="true" className="size-3.5 max-lg:size-4" />}
                 <span className="whitespace-nowrap">{item.title}</span>
               </button>
             );
@@ -432,12 +433,12 @@ export default function SmoothTab({
               return (
                 <span
                   className={cn(
-                    'flex shrink-0 items-center gap-1.5 px-3.5 py-1.5 font-sans text-xs font-semibold',
+                    'flex shrink-0 items-center gap-1.5 max-lg:gap-[7px] px-3.5 py-1.5 max-lg:px-4 max-lg:py-[7px] font-sans text-xs max-lg:text-[13.8px] font-semibold',
                     activeTextColor
                   )}
                   key={item.id}
                 >
-                  {Icon && <Icon className="size-3.5" />}
+                  {Icon && <Icon className="size-3.5 max-lg:size-4" />}
                   <span className="whitespace-nowrap">{item.title}</span>
                 </span>
               );
