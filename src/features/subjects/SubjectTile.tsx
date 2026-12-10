@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import {
   animate,
+  LayoutGroup,
   motion,
   type Transition,
   useMotionTemplate,
@@ -58,6 +59,12 @@ const RADIUS = 12;
 const SPRING: Transition = { type: 'spring', duration: 0.3, bounce: 0 };
 const INSTANT: Transition = { duration: 0 };
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
+
+const isMobileViewport = () =>
+  typeof window !== 'undefined' &&
+  (typeof window.matchMedia === 'function'
+    ? window.matchMedia('(max-width: 1023px)').matches
+    : window.innerWidth < 1024);
 
 const ITEM_CLASS =
   'flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-xs font-sans text-text-primary outline-none transition-colors duration-100 hover:bg-bg-secondary focus-visible:bg-bg-secondary';
@@ -117,6 +124,7 @@ export function SubjectTile({
   const openResumeRef = useRef(false);
   const closeSeq = useRef(0);
   const targetH = useRef(0);
+  const stopScrollGuardRef = useRef<(() => void) | null>(null);
 
   const w = useMotionValue(0);
   const h = useMotionValue(0);
@@ -169,8 +177,60 @@ export function SubjectTile({
         ? editRef.current
         : historyRef.current;
 
+  const preserveMobileScroll = (durationMs = 380) => {
+    stopScrollGuardRef.current?.();
+    if (typeof window === 'undefined' || !isMobileViewport()) return;
+    const targetX = window.scrollX;
+    const targetY = window.scrollY;
+    let cancelled = false;
+    let rafId = 0;
+
+    const cleanup = () => {
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      window.removeEventListener('touchmove', cancel, true);
+      window.removeEventListener('wheel', cancel, true);
+      if (stopScrollGuardRef.current === cleanup) {
+        stopScrollGuardRef.current = null;
+      }
+    };
+    const cancel = () => {
+      cancelled = true;
+      cleanup();
+    };
+
+    stopScrollGuardRef.current = cleanup;
+    window.addEventListener('touchmove', cancel, { capture: true, passive: true });
+    window.addEventListener('wheel', cancel, { capture: true, passive: true });
+
+    const deadline =
+      (typeof performance !== 'undefined' ? performance.now() : Date.now()) +
+      durationMs;
+    const tick = () => {
+      if (cancelled) return;
+      if (window.scrollX !== targetX || window.scrollY !== targetY) {
+        window.scrollTo(targetX, targetY);
+      }
+      const now =
+        typeof performance !== 'undefined' ? performance.now() : Date.now();
+      if (now < deadline) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        cleanup();
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+  };
+
+  useEffect(() => () => stopScrollGuardRef.current?.(), []);
+
   const openTile = (viaKeyboard = false) => {
     if (phaseRef.current === 'open') return;
+    if (!viaKeyboard) {
+      preserveMobileScroll(200);
+    }
     syncFormToSubject();
     const trigger = triggerRef.current;
     const viewportW = typeof window !== 'undefined' ? window.innerWidth : 1024;
@@ -193,9 +253,18 @@ export function SubjectTile({
 
   const closeTile = (viaKeyboard = false, returnFocus = true) => {
     if (phaseRef.current !== 'open') return;
+    if (!viaKeyboard) {
+      preserveMobileScroll(380);
+    }
     const trigger = triggerRef.current;
-    if (returnFocus) {
+    if (returnFocus && (viaKeyboard || !isMobileViewport())) {
       trigger?.focus({ preventScroll: true });
+    } else if (
+      typeof document !== 'undefined' &&
+      document.activeElement instanceof HTMLElement &&
+      wrapperRef.current?.contains(document.activeElement)
+    ) {
+      document.activeElement.blur();
     }
     if (viaKeyboard || reduced || !trigger) {
       setInstant(true);
@@ -352,10 +421,14 @@ export function SubjectTile({
         : 'text-red-700 dark:text-red-400';
 
   return (
-    <div
-      ref={wrapperRef}
-      className={cn('relative isolate', phase !== 'closed' && 'z-40')}
-    >
+    <LayoutGroup id={uid}>
+      <div
+        ref={wrapperRef}
+        className={cn(
+          'relative isolate [overflow-anchor:none]',
+          phase !== 'closed' && 'z-40'
+        )}
+      >
       {/* Contracted Trigger Tile (exact original contracted size) */}
       <button
         ref={triggerRef}
@@ -442,7 +515,10 @@ export function SubjectTile({
 
           <motion.div
             onKeyDown={handlePanelKeyDown}
-            className={cn('relative', sharedInPanel && 'pointer-events-auto')}
+            className={cn(
+              'relative overflow-hidden',
+              sharedInPanel && 'pointer-events-auto'
+            )}
             style={{ clipPath: innerClip }}
           >
             <motion.div
@@ -800,6 +876,7 @@ export function SubjectTile({
           </motion.div>
         </div>
       )}
-    </div>
+      </div>
+    </LayoutGroup>
   );
 }

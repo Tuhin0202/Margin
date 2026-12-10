@@ -312,7 +312,7 @@ return (
     <div className="flex justify-start overflow-x-auto pb-0.5">
       <div
         aria-label={label}
-        className="relative inline-flex rounded-full border border-border-default bg-bg-secondary p-1"
+        className="relative inline-flex rounded-full border border-border-default bg-bg-secondary p-1 max-lg:w-full max-lg:p-0.5"
         ref={tablistRef}
         role="tablist"
       >
@@ -325,7 +325,7 @@ return (
               aria-selected={isSelected}
               data-smooth-tab="true"
               className={cn(
-                'relative flex shrink-0 items-center gap-1.5 max-lg:gap-[7px] rounded-full px-3.5 py-1.5 max-lg:px-4 max-lg:py-[7px] font-sans text-xs max-lg:text-[13.8px] font-semibold cursor-pointer',
+                'relative flex lg:shrink-0 max-lg:flex-1 max-lg:min-w-0 max-lg:justify-center items-center gap-1.5 max-lg:gap-0.5 rounded-full px-3.5 py-1.5 max-lg:px-0.5 max-lg:py-2 font-sans text-xs max-lg:text-[11px] font-semibold cursor-pointer',
                 'text-text-secondary transition-colors duration-150 ease-out hover:text-text-primary',
                 'outline-none focus-visible:outline-2 focus-visible:outline-[#16A34A] focus-visible:outline-offset-2'
               )}
@@ -340,7 +340,7 @@ return (
               tabIndex={isSelected ? 0 : -1}
               type="button"
             >
-              {Icon && <Icon aria-hidden="true" className="size-3.5 max-lg:size-4" />}
+              {Icon && <Icon aria-hidden="true" className="size-3.5" />}
               <span className="whitespace-nowrap">{item.title}</span>
             </button>
           );
@@ -348,7 +348,7 @@ return (
         <div
           aria-hidden="true"
           className={cn(
-            'pointer-events-none absolute inset-0 flex p-1',
+            'pointer-events-none absolute inset-0 flex p-1 max-lg:p-0.5',
             activeColor
           )}
           ref={overlayRef}
@@ -358,12 +358,12 @@ return (
             return (
               <span
                 className={cn(
-                  'flex shrink-0 items-center gap-1.5 max-lg:gap-[7px] px-3.5 py-1.5 max-lg:px-4 max-lg:py-[7px] font-sans text-xs max-lg:text-[13.8px] font-semibold',
+                  'flex lg:shrink-0 max-lg:flex-1 max-lg:min-w-0 max-lg:justify-center items-center gap-1.5 max-lg:gap-0.5 px-3.5 py-1.5 max-lg:px-0.5 max-lg:py-2 font-sans text-xs max-lg:text-[11px] font-semibold',
                   activeTextColor
                 )}
                 key={item.id}
               >
-                {Icon && <Icon className="size-3.5 max-lg:size-4" />}
+                {Icon && <Icon className="size-3.5" />}
                 <span className="whitespace-nowrap">{item.title}</span>
               </span>
             );
