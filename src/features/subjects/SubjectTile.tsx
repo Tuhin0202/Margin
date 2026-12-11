@@ -535,7 +535,13 @@ export function SubjectTile({
                 )}
                 style={{ width: panelWidth }}
               >
-                <div className="flex items-start justify-between gap-2">
+                <button
+                  type="button"
+                  data-card-trigger="true"
+                  aria-label="Close subject details"
+                  onClick={(e: MouseEvent) => closeTile(e.detail === 0, true)}
+                  className="-mx-2 -mt-2 flex w-[calc(100%+1rem)] items-start justify-between gap-2 rounded-lg p-2 text-left transition-colors hover:bg-bg-secondary/60 cursor-pointer"
+                >
                   <div className="min-w-0">
                     {subject.code && (
                       <motion.span
@@ -565,16 +571,14 @@ export function SubjectTile({
                     >
                       {formatAttendancePercentage(summary.percentage)}
                     </motion.span>
-                    <button
-                      type="button"
-                      aria-label="Close subject details"
-                      onClick={() => closeTile(false, true)}
-                      className="p-1 rounded-full text-text-tertiary hover:text-text-primary hover:bg-bg-secondary cursor-pointer"
+                    <span
+                      aria-hidden="true"
+                      className="p-1 rounded-full text-text-tertiary group-hover:text-text-primary"
                     >
                       <X size={15} />
-                    </button>
+                    </span>
                   </div>
-                </div>
+                </button>
 
                 <motion.div
                   style={{ opacity: bodyOpacity }}
