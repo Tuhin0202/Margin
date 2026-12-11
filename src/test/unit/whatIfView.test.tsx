@@ -140,4 +140,39 @@ describe('WhatIfView intuitive simulator', () => {
     expect(screen.getByText('Current Standing')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Attended ×' })).not.toBeInTheDocument();
   });
+
+  it('evaluates Current Standing and quick recovery against custom Target % override', () => {
+    // overall: 7 attended, 2 missed => 77.78% (meets 75% default, below 90% custom target)
+    // To reach 90% from 7/9: (7 + x)/(9 + x) >= 0.9 => 7 + x >= 8.1 + 0.9x => 0.1x >= 1.1 => x = 11
+    const occurrences: LocalOccurrence[] = [
+      occ('o1', 'sub-1', 'Attended'),
+      occ('o2', 'sub-1', 'Attended'),
+      occ('o3', 'sub-1', 'Attended'),
+      occ('o4', 'sub-1', 'Missed'),
+      occ('o5', 'sub-1', 'Missed'),
+      occ('o6', 'sub-2', 'Attended'),
+      occ('o7', 'sub-2', 'Attended'),
+      occ('o8', 'sub-2', 'Attended'),
+      occ('o9', 'sub-2', 'Attended'),
+    ];
+
+    render(
+      <WhatIfView
+        semester={SEMESTER}
+        subjects={SUBJECTS}
+        occurrences={occurrences}
+      />
+    );
+
+    const targetInput = screen.getByLabelText(/Target %/i);
+    fireEvent.change(targetInput, { target: { value: '90' } });
+
+    expect(
+      screen.getByText(/Below 90\.00% · attend 11 consecutive class\(es\) to recover\./i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Meets 90\.00% target\./i)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /To reach target \(\+11 Attended\)/i })
+    ).toBeInTheDocument();
+  });
 });

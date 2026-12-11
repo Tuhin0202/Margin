@@ -16,6 +16,7 @@ import {
   calculateClassesNeeded,
   calculateSemesterOverall,
   formatAttendancePercentage,
+  meetsTargetExact,
   resolveOverallTarget,
   resolveSubjectTarget,
   simulateWhatIfScenario,
@@ -239,6 +240,11 @@ const parsedOverride =
 const effectiveTarget = Number.isFinite(parsedOverride)
   ? Math.min(100, Math.max(0, parsedOverride))
   : defaultTarget;
+const baseMeetsTarget = meetsTargetExact(
+  baseSummary.attended,
+  baseSummary.total,
+  effectiveTarget
+);
 
 const seqAttended = sequence.filter((s) => s === 'Attended').length;
 const seqMissed = sequence.filter((s) => s === 'Missed').length;
@@ -462,7 +468,7 @@ return (
                         <span className="text-text-secondary">
                           Mark or simulate at least one Attended or Missed class to calculate attendance.
                         </span>
-                      ) : (hasSimulation ? projection.meetsTarget : baseSummary.meetsTarget) ? (
+                      ) : (hasSimulation ? projection.meetsTarget : baseMeetsTarget) ? (
                         <>
                           <CheckCircle
                             size={16}
@@ -523,7 +529,7 @@ return (
 
                           {/* One-Tap Quick Scenarios */}
                           <div className="flex flex-wrap gap-1.5">
-                            {baseSummary.meetsTarget === false &&
+                            {baseMeetsTarget === false &&
                               classesNeeded.possible &&
                               (classesNeeded.needed ?? 0) > 0 && (
                                 <button
