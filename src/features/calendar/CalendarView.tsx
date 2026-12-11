@@ -10,7 +10,6 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Clock,
   Sparkles,
 } from 'lucide-react';
 import {
@@ -230,24 +229,6 @@ export default function CalendarView({
 
   const selectedOccurrences = occurrencesByDate.get(selectedDate) ?? [];
 
-  const nextPendingDate = useMemo(() => {
-    const pendingDates = activeOccurrences
-      .filter((o) => o.status === 'Pending' && o.classDate <= todayLocal)
-      .map((o) => o.classDate)
-      .sort();
-    return pendingDates[0] ?? null;
-  }, [activeOccurrences, todayLocal]);
-
-  const jumpToDate = (dateStr: string) => {
-    const [y, m] = dateStr.split('-').map(Number);
-    pendingStepRef.current = 0;
-    animRef.current?.stop();
-    animRunRef.current += 1;
-    setCurrentYear(y);
-    setCurrentMonthIdx(m - 1);
-    setSelectedDate(dateStr);
-  };
-
   const commitMonthStep = useCallback((step: -1 | 1) => {
     setCurrentYear((y) => {
       const next = shiftMonth(y, currentMonthIdx, step);
@@ -382,7 +363,7 @@ export default function CalendarView({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1 pb-1">
+      <div className="px-1 pb-1">
         <div>
           <span className="text-xs font-mono text-text-secondary">
             {semester.name} • {semester.startDate} → {semester.endDate}
@@ -390,26 +371,6 @@ export default function CalendarView({
           <h1 className="font-page-title text-[3rem] md:text-[3.75rem] leading-[1.05] tracking-tight text-text-primary mt-1">
             Calendar
           </h1>
-        </div>
-
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => jumpToDate(todayLocal)}
-            className="px-4 py-2 rounded-full bg-bg-secondary-surface border border-border-default hover:border-border-heavy text-xs font-mono font-semibold text-text-primary cursor-pointer"
-          >
-            Today ({todayLocal})
-          </button>
-          {nextPendingDate && (
-            <button
-              type="button"
-              onClick={() => jumpToDate(nextPendingDate)}
-              className="px-4 py-2 rounded-full bg-amber-50 border border-amber-200 text-xs font-mono font-semibold text-amber-800 dark:bg-amber-950/50 dark:border-amber-500/35 dark:text-amber-300 flex items-center gap-1.5 cursor-pointer"
-            >
-              <Clock size={12} />
-              Next Pending ({nextPendingDate})
-            </button>
-          )}
         </div>
       </div>
 
