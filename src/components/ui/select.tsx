@@ -408,9 +408,17 @@ export function SelectContent({
     bottom?: number;
     left: number;
     minWidth: number;
+    maxWidth: number;
     maxHeight: number;
     openUpward: boolean;
-  }>({ top: 0, left: 0, minWidth: 160, maxHeight: 256, openUpward: false });
+  }>({
+    top: 0,
+    left: 0,
+    minWidth: 160,
+    maxWidth: 344,
+    maxHeight: 256,
+    openUpward: false,
+  });
 
   useLayoutEffect(() => {
     if (!open || typeof window === 'undefined') return;
@@ -421,11 +429,18 @@ export function SelectContent({
       const rect = trigger.getBoundingClientRect();
       const viewportH = window.innerHeight || 768;
       const viewportW = window.innerWidth || 1024;
-      const spaceBelow = viewportH - rect.bottom;
-      const spaceAbove = rect.top;
-      const openUpward = spaceBelow < 220 && spaceAbove > spaceBelow;
-      const minWidth = Math.max(rect.width, 140);
-      const contentWidth = Math.max(contentRef.current?.offsetWidth ?? 0, minWidth);
+      const isMobile = viewportW < 1024;
+      const topInset = isMobile ? 64 : 8;
+      const bottomInset = isMobile ? 78 : 8;
+      const spaceBelow = viewportH - bottomInset - rect.bottom;
+      const spaceAbove = rect.top - topInset;
+      const openUpward = spaceBelow < 180 && spaceAbove > spaceBelow;
+      const maxWidth = Math.max(160, viewportW - 16);
+      const minWidth = Math.min(Math.max(rect.width, 140), maxWidth);
+      const contentWidth = Math.min(
+        Math.max(contentRef.current?.offsetWidth ?? 0, minWidth),
+        maxWidth
+      );
       const rawLeft =
         align === 'end' ? rect.right - contentWidth : rect.left;
       const left = Math.min(
@@ -434,14 +449,17 @@ export function SelectContent({
       );
       const maxHeight = Math.max(
         80,
-        Math.min(256, (openUpward ? spaceAbove : spaceBelow) - 14)
+        Math.min(256, (openUpward ? spaceAbove : spaceBelow) - 10)
       );
 
       setCoords({
-        top: openUpward ? undefined : rect.bottom + 6,
-        bottom: openUpward ? Math.max(8, viewportH - rect.top + 6) : undefined,
+        top: openUpward ? undefined : Math.max(topInset, rect.bottom + 6),
+        bottom: openUpward
+          ? Math.max(bottomInset, viewportH - rect.top + 6)
+          : undefined,
         left,
         minWidth,
+        maxWidth,
         maxHeight,
         openUpward,
       });
@@ -491,6 +509,7 @@ export function SelectContent({
             bottom: coords.bottom,
             left: coords.left,
             minWidth: coords.minWidth,
+            maxWidth: coords.maxWidth,
             maxHeight: coords.maxHeight,
           }}
           className={cn(
@@ -572,6 +591,7 @@ export function SelectItem({
     <button
       type="button"
       role="option"
+      data-select-option="true"
       aria-selected={isSelected}
       disabled={disabled}
       onMouseEnter={() => {
@@ -582,7 +602,7 @@ export function SelectItem({
         if (!disabled) selectValue(value);
       }}
       className={cn(
-        'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-sans transition-colors cursor-pointer',
+        'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 max-lg:py-2.5 text-left text-xs max-lg:text-[13.5px] font-sans transition-colors cursor-pointer',
         isSelected
           ? 'bg-bg-secondary font-semibold text-text-primary'
           : isHighlighted

@@ -280,153 +280,153 @@ export default function App() {
         notificationCount={notificationCount}
       />
 
-        <main className="flex-1 w-full max-w-[1440px] mx-auto px-2.5 md:px-4 pt-17 lg:pt-19 pb-22 lg:pb-6 flex flex-col gap-2 min-w-0">
-          {isOffline && (
-            <div className="bg-bg-secondary-surface border border-border-default rounded-xl px-4 py-3 flex items-center gap-2 text-xs font-mono text-text-secondary">
-              <WifiOff size={14} className="text-amber-600 shrink-0" />
+      <main className="flex-1 w-full max-w-[1440px] mx-auto px-2.5 md:px-4 pt-17 lg:pt-19 pb-22 lg:pb-6 flex flex-col gap-2 min-w-0">
+        {isOffline && (
+          <div className="bg-bg-secondary-surface border border-border-default rounded-xl px-4 py-3 flex items-center gap-2 text-xs font-mono text-text-secondary">
+            <WifiOff size={14} className="text-amber-600 shrink-0" />
+            <span>
+              Offline mode — you can continue marking attendance and exporting CSVs.
+            </span>
+          </div>
+        )}
+
+        {reminderBanner && activeSemester && (
+          <div className="bg-bg-secondary-surface border border-amber-300 dark:border-amber-500/40 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="flex items-start gap-2.5 text-amber-900 dark:text-amber-200">
+              <Bell size={15} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <span>
-                Offline mode — you can continue marking attendance and exporting CSVs.
+                Catch-up reminder ({reminderBanner.localDate}): You have{' '}
+                <strong>{reminderBanner.pendingCount}</strong> unresolved Pending
+                class{reminderBanner.pendingCount === 1 ? '' : 'es'} up to today.
               </span>
             </div>
-          )}
-
-          {reminderBanner && activeSemester && (
-            <div className="bg-bg-secondary-surface border border-amber-300 dark:border-amber-500/40 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-              <div className="flex items-start gap-2.5 text-amber-900 dark:text-amber-200">
-                <Bell size={15} className="text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                <span>
-                  Catch-up reminder ({reminderBanner.localDate}): You have{' '}
-                  <strong>{reminderBanner.pendingCount}</strong> unresolved Pending
-                  class{reminderBanner.pendingCount === 1 ? '' : 'es'} up to today.
-                </span>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReminderBanner(null);
-                    navigateToTab('calendar');
-                  }}
-                  className="px-3.5 py-1.5 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] font-semibold text-[11px] uppercase tracking-wider cursor-pointer"
-                >
-                  Review Pending
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setReminderBanner(null)}
-                  aria-label="Dismiss reminder"
-                  className="p-1.5 text-text-secondary hover:text-text-primary cursor-pointer"
-                >
-                  <X size={14} />
-                </button>
-              </div>
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setReminderBanner(null);
+                  navigateToTab('calendar');
+                }}
+                className="px-3.5 py-1.5 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] font-semibold text-[11px] uppercase tracking-wider cursor-pointer"
+              >
+                Review Pending
+              </button>
+              <button
+                type="button"
+                onClick={() => setReminderBanner(null)}
+                aria-label="Dismiss reminder"
+                className="p-1.5 text-text-secondary hover:text-text-primary cursor-pointer"
+              >
+                <X size={14} />
+              </button>
             </div>
-          )}
+          </div>
+        )}
 
-          {activeTab === 'profile' ? (
-            <ProfileView
-              studentName={studentName}
-              onError={notifyError}
-              onNotice={notifySuccess}
-            />
-          ) : activeTab === 'notifications' ? (
-            <NotificationsView
-              semester={activeSemester}
-              subjects={subjects}
-              occurrences={occurrences}
-              onNavigate={navigateToTab}
-            />
-          ) : activeTab === 'trash' ? (
-            <TrashView
-              trashedSubjects={trashedSubjects}
-              trashedSemesters={trashedSemesters}
-              allSemesters={semesters}
-              onError={notifyError}
-              onNotice={notifySuccess}
-            />
-          ) : activeTab === 'settings' && semesters.length > 0 ? (
-            <SettingsView
-              semesters={semesters}
-              activeSemester={activeSemester}
-              defaultTimezone={defaultTimezone}
-              studentName={studentName}
-              onSelectSemester={handleSelectSemester}
-              onExportCsv={handleExportCsv}
-              onResetAllData={() => {
-                reminderCheckedForSemesterRef.current = null;
-                setReminderBanner(null);
-                clearToasts();
-                navigateToTab('dashboard', { replace: true });
-                notifySuccess('All data erased');
-              }}
-              onError={notifyError}
-              onNotice={notifySuccess}
-            />
-          ) : !activeSemester ? (
-            <OnboardingView
-              defaultTimezone={defaultTimezone}
-              onError={notifyError}
-            />
-          ) : (
-            <>
-              {activeTab === 'dashboard' && (
-                <DashboardView
-                  semester={activeSemester}
-                  semesters={semesters}
-                  subjects={subjects}
-                  occurrences={occurrences}
-                  onSelectSemester={handleSelectSemester}
-                  onNavigate={navigateToTab}
-                  onError={notifyError}
-                  onNotice={notifySuccess}
-                />
-              )}
+        {activeTab === 'profile' ? (
+          <ProfileView
+            studentName={studentName}
+            onError={notifyError}
+            onNotice={notifySuccess}
+          />
+        ) : activeTab === 'notifications' ? (
+          <NotificationsView
+            semester={activeSemester}
+            subjects={subjects}
+            occurrences={occurrences}
+            onNavigate={navigateToTab}
+          />
+        ) : activeTab === 'trash' ? (
+          <TrashView
+            trashedSubjects={trashedSubjects}
+            trashedSemesters={trashedSemesters}
+            allSemesters={semesters}
+            onError={notifyError}
+            onNotice={notifySuccess}
+          />
+        ) : activeTab === 'settings' && semesters.length > 0 ? (
+          <SettingsView
+            semesters={semesters}
+            activeSemester={activeSemester}
+            defaultTimezone={defaultTimezone}
+            studentName={studentName}
+            onSelectSemester={handleSelectSemester}
+            onExportCsv={handleExportCsv}
+            onResetAllData={() => {
+              reminderCheckedForSemesterRef.current = null;
+              setReminderBanner(null);
+              clearToasts();
+              navigateToTab('dashboard', { replace: true });
+              notifySuccess('All data erased');
+            }}
+            onError={notifyError}
+            onNotice={notifySuccess}
+          />
+        ) : !activeSemester ? (
+          <OnboardingView
+            defaultTimezone={defaultTimezone}
+            onError={notifyError}
+          />
+        ) : (
+          <>
+            {activeTab === 'dashboard' && (
+              <DashboardView
+                semester={activeSemester}
+                semesters={semesters}
+                subjects={subjects}
+                occurrences={occurrences}
+                onSelectSemester={handleSelectSemester}
+                onNavigate={navigateToTab}
+                onError={notifyError}
+                onNotice={notifySuccess}
+              />
+            )}
 
-              {activeTab === 'calendar' && (
-                <CalendarView
-                  semester={activeSemester}
-                  subjects={subjects}
-                  occurrences={occurrences}
-                  attendanceHistory={attendanceHistory}
-                  requestedDate={requestedDate}
-                  onError={notifyError}
-                  onNotice={notifySuccess}
-                />
-              )}
+            {activeTab === 'calendar' && (
+              <CalendarView
+                semester={activeSemester}
+                subjects={subjects}
+                occurrences={occurrences}
+                attendanceHistory={attendanceHistory}
+                requestedDate={requestedDate}
+                onError={notifyError}
+                onNotice={notifySuccess}
+              />
+            )}
 
-              {activeTab === 'subjects' && (
-                <SubjectsView
-                  semester={activeSemester}
-                  subjects={subjects}
-                  occurrences={occurrences}
-                  attendanceHistory={attendanceHistory}
-                  requestedSubjectId={requestedSubjectId}
-                  onError={notifyError}
-                  onNotice={notifySuccess}
-                />
-              )}
+            {activeTab === 'subjects' && (
+              <SubjectsView
+                semester={activeSemester}
+                subjects={subjects}
+                occurrences={occurrences}
+                attendanceHistory={attendanceHistory}
+                requestedSubjectId={requestedSubjectId}
+                onError={notifyError}
+                onNotice={notifySuccess}
+              />
+            )}
 
-              {activeTab === 'timetable' && (
-                <TimetableView
-                  semester={activeSemester}
-                  subjects={subjects}
-                  slots={recurringSlots}
-                  onError={notifyError}
-                  onNotice={notifySuccess}
-                />
-              )}
+            {activeTab === 'timetable' && (
+              <TimetableView
+                semester={activeSemester}
+                subjects={subjects}
+                slots={recurringSlots}
+                onError={notifyError}
+                onNotice={notifySuccess}
+              />
+            )}
 
-              {activeTab === 'what-if' && (
-                <WhatIfView
-                  semester={activeSemester}
-                  subjects={subjects}
-                  occurrences={occurrences}
-                />
-              )}
-            </>
-          )}
-        </main>
-        <Toaster toaster={toaster} />
+            {activeTab === 'what-if' && (
+              <WhatIfView
+                semester={activeSemester}
+                subjects={subjects}
+                occurrences={occurrences}
+              />
+            )}
+          </>
+        )}
+      </main>
+      <Toaster toaster={toaster} />
     </div>
   );
 }

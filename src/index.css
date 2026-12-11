@@ -135,7 +135,7 @@ body {
 
 /* Mobile-only 115% button sizing (< 1024px / lg breakpoint), keeping desktop untouched */
 @media (max-width: 1023px) {
-  button:not([data-calendar-day="true"]):not([data-card-trigger="true"]):not([data-smooth-tab="true"]):not([data-mobile-nav="true"]) {
+  button:not([data-calendar-day="true"]):not([data-card-trigger="true"]):not([data-smooth-tab="true"]):not([data-mobile-nav="true"]):not([data-select-option="true"]) {
     zoom: 1.15;
   }
 }

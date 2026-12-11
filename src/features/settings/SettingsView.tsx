@@ -35,6 +35,15 @@ import ParticleButton, {
 import SwitchButton from '../../components/ui/SwitchButton';
 import TimezoneSelect from '../../components/ui/TimezoneSelect';
 import UndoButton from '../../components/ui/UndoButton';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from '../../components/ui/select';
 
 interface SettingsViewProps {
   semesters: LocalSemester[];
@@ -336,55 +345,50 @@ export default function SettingsView({
         </div>
       </div>
 
-      {/* Semester List Card */}
-      <section className="bg-bg-secondary-surface border border-border-default rounded-xl p-4 md:p-5 flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <h2 className="font-mono text-xs uppercase tracking-widest text-text-secondary">
+      {/* Semester Selector Dropdown */}
+      <div className="flex flex-col gap-1.5 px-1 w-full max-w-xs">
+        <div className="flex items-center justify-between gap-2">
+          <label
+            htmlFor="settings-semester-select"
+            className="text-[11px] font-mono uppercase tracking-wider text-text-secondary"
+          >
             Your Semesters
-          </h2>
+          </label>
           <span className="text-xs font-mono text-text-tertiary">
             {semesters.length} total
           </span>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-          {semesters.map((sem) => {
-            const isSelected = sem.id === activeSemester?.id;
-            return (
-              <button
-                key={sem.id}
-                type="button"
-                onClick={() => onSelectSemester(sem.id)}
-                className={`p-4 rounded-lg border text-left transition-all cursor-pointer ${isSelected
-                  ? 'bg-[#111315] text-white border-[#111315] dark:bg-[#F3F4F6] dark:text-[#111315] dark:border-[#F3F4F6]'
-                  : 'bg-bg-secondary border-border-default text-text-primary hover:border-border-heavy'
-                  }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="font-sans font-bold text-sm truncate">
-                    {sem.name}
+        <Select
+          value={activeSemester?.id ?? ''}
+          onValueChange={onSelectSemester}
+          items={semesters.map((sem) => ({
+            label: `${sem.name} (${sem.status === 'archived' ? 'Archived' : 'Active'})`,
+            value: sem.id,
+          }))}
+        >
+          <SelectTrigger
+            id="settings-semester-select"
+            className="bg-bg-secondary-surface"
+          >
+            <SelectValue placeholder="Select a semester" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              <SelectLabel>Semesters</SelectLabel>
+              {semesters.map((sem) => (
+                <SelectItem key={sem.id} value={sem.id}>
+                  <span className="inline-flex max-w-full items-baseline gap-2 min-w-0">
+                    <span className="font-medium truncate">{sem.name}</span>
+                    <span className="text-[11px] font-mono text-text-tertiary shrink-0">
+                      {sem.status === 'archived' ? 'Archived' : 'Active'} • {sem.startDate} → {sem.endDate}
+                    </span>
                   </span>
-                  <span
-                    className={`text-[11px] font-mono font-semibold uppercase tracking-wider ${isSelected
-                      ? 'text-zinc-200 dark:text-zinc-600'
-                      : sem.status === 'archived'
-                        ? 'text-text-secondary'
-                        : 'text-emerald-700 dark:text-emerald-400'
-                      }`}
-                  >
-                    {sem.status}
-                  </span>
-                </div>
-                <div
-                  className={`text-xs font-mono mt-1 ${isSelected ? 'text-zinc-300 dark:text-zinc-600' : 'text-text-secondary'
-                    }`}
-                >
-                  {sem.startDate} → {sem.endDate} • {sem.timezone}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      </div>
 
       {/* Active Semester Editor Card */}
       {activeSemester && (
