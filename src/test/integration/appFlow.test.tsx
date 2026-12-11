@@ -16,7 +16,11 @@ describe('Margin v1 App flow', () => {
   it('starts clean on onboarding, navigates top/bottom nav, adds subject, and updates Profile & Notifications', async () => {
     render(<App />);
 
-    // Clean start: Create Your First Semester screen
+    // Clean start: Profile name step precedes Create Your First Semester
+    const nameInput = await screen.findByLabelText(/Your Name/i);
+    fireEvent.change(nameInput, { target: { value: 'Alex' } });
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+
     expect(
       await screen.findByText(/Create Your First Semester/i)
     ).toBeInTheDocument();
@@ -417,7 +421,7 @@ describe('Margin v1 App flow', () => {
       await new Promise((resolve) => setTimeout(resolve, 1150));
 
       expect(
-        await screen.findByText(/Create Your First Semester/i, {}, { timeout: 3000 })
+        await screen.findByText(/What's Your Name\?/i, {}, { timeout: 3000 })
       ).toBeInTheDocument();
       expect(await db.semesters.count()).toBe(0);
       expect(await db.settings.count()).toBe(0);

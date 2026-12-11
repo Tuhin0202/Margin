@@ -154,6 +154,7 @@ export default function App() {
     attendanceHistory,
     defaultTimezone,
     studentName,
+    hasStudentName,
   } = useMarginData();
 
   useEffect(() => {
@@ -365,6 +366,7 @@ export default function App() {
         ) : !activeSemester ? (
           <OnboardingView
             defaultTimezone={defaultTimezone}
+            hasStudentName={hasStudentName}
             onError={notifyError}
           />
         ) : (
