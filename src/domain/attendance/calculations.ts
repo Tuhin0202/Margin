@@ -1,5 +1,10 @@
 import { LocalOccurrence, LocalSemester, LocalSubject } from '../types';
 
+export interface AttendanceCountAdjustments {
+  attendedOffset?: number | null;
+  missedOffset?: number | null;
+}
+
 export interface AttendanceSummary {
   attended: number;
   missed: number;
@@ -70,15 +75,16 @@ export function resolveOverallTarget(
 }
 
 /**
- * Compute attendance summary from occurrences.
+ * Compute attendance summary from occurrences plus optional manual subject offsets.
  * Only Attended and Missed count in numerator/denominator; Off and Pending are excluded.
  */
 export function calculateAttendanceSummary(
   occurrences: readonly Pick<LocalOccurrence, 'status' | 'deletedAt'>[],
-  targetPct: number
+  targetPct: number,
+  adjustments?: AttendanceCountAdjustments
 ): AttendanceSummary {
-  let attended = 0;
-  let missed = 0;
+  let rawAttended = 0;
+  let rawMissed = 0;
   let off = 0;
   let pending = 0;
 
@@ -86,10 +92,10 @@ export function calculateAttendanceSummary(
     if (occ.deletedAt !== null) continue;
     switch (occ.status) {
       case 'Attended':
-        attended += 1;
+        rawAttended += 1;
         break;
       case 'Missed':
-        missed += 1;
+        rawMissed += 1;
         break;
       case 'Off':
         off += 1;
@@ -99,6 +105,15 @@ export function calculateAttendanceSummary(
         break;
     }
   }
+
+  const attended = Math.max(
+    0,
+    rawAttended + Math.trunc(adjustments?.attendedOffset ?? 0)
+  );
+  const missed = Math.max(
+    0,
+    rawMissed + Math.trunc(adjustments?.missedOffset ?? 0)
+  );
 
   const total = attended + missed;
   if (total === 0) {
@@ -131,23 +146,70 @@ export function calculateAttendanceSummary(
 
 /**
  * Aggregate overall semester attendance across all active (non-trashed) subjects.
- * Never averages subject percentages; aggregates raw Attended and Missed counts.
+ * Never averages subject percentages; sums per-subject Attended and Missed counts.
  */
 export function calculateSemesterOverall(
   subjects: readonly LocalSubject[],
   occurrences: readonly LocalOccurrence[],
   semester: Pick<LocalSemester, 'defaultTargetPct' | 'overallTargetPct'>
 ): AttendanceSummary {
-  const activeSubjectIds = new Set(
-    subjects.filter((s) => s.deletedAt === null).map((s) => s.id)
-  );
-  const relevantOccurrences = occurrences.filter(
-    (o) => o.deletedAt === null && activeSubjectIds.has(o.subjectId)
-  );
-  return calculateAttendanceSummary(
-    relevantOccurrences,
-    resolveOverallTarget(semester)
-  );
+  const activeSubjects = subjects.filter((s) => s.deletedAt === null);
+  const activeSubjectIds = new Set(activeSubjects.map((s) => s.id));
+  const occsBySubject = new Map<string, LocalOccurrence[]>();
+  let off = 0;
+  let pending = 0;
+
+  for (const occ of occurrences) {
+    if (occ.deletedAt !== null || !activeSubjectIds.has(occ.subjectId)) {
+      continue;
+    }
+    if (occ.status === 'Off') off += 1;
+    else if (occ.status === 'Pending') pending += 1;
+    const list = occsBySubject.get(occ.subjectId);
+    if (list) list.push(occ);
+    else occsBySubject.set(occ.subjectId, [occ]);
+  }
+
+  const targetPct = resolveOverallTarget(semester);
+  let attended = 0;
+  let missed = 0;
+
+  for (const sub of activeSubjects) {
+    const subSummary = calculateAttendanceSummary(
+      occsBySubject.get(sub.id) ?? [],
+      targetPct,
+      sub
+    );
+    attended += subSummary.attended;
+    missed += subSummary.missed;
+  }
+
+  const total = attended + missed;
+  if (total === 0) {
+    return {
+      attended: 0,
+      missed: 0,
+      off,
+      pending,
+      total: 0,
+      percentage: null,
+      meetsTarget: null,
+      state: 'no_counted_classes',
+      targetPct,
+    };
+  }
+
+  return {
+    attended,
+    missed,
+    off,
+    pending,
+    total,
+    percentage: (100 * attended) / total,
+    meetsTarget: meetsTargetExact(attended, total, targetPct),
+    state: 'ok',
+    targetPct,
+  };
 }
 
 /**

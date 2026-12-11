@@ -198,4 +198,87 @@ describe('attendance calculations', () => {
     expect(sim.projectedPercentage).toBeCloseTo(71.42857, 4);
     expect(sim.meetsTarget).toBe(false);
   });
+
+  it('applies manual subject attended/missed offsets in subject and overall summaries', () => {
+    const semester: LocalSemester = {
+      id: 'sem-offset',
+      namespace: 'local',
+      name: 'Odd 2026',
+      startDate: '2026-08-01',
+      endDate: '2026-12-10',
+      timezone: 'UTC',
+      status: 'active',
+      archivedAt: null,
+      reopenedAt: null,
+      defaultTargetPct: 75,
+      overallTargetPct: null,
+      sourceSemesterId: null,
+      createdAt: '',
+      updatedAt: '',
+      deletedAt: null,
+    };
+
+    const subjects: LocalSubject[] = [
+      {
+        id: 'sub-1',
+        namespace: 'local',
+        semesterId: 'sem-offset',
+        name: 'DSA',
+        code: null,
+        teacher: null,
+        room: null,
+        notes: null,
+        targetPct: null,
+        attendedOffset: 8,
+        missedOffset: 1,
+        createdAt: '',
+        updatedAt: '',
+        deletedAt: null,
+      },
+      {
+        id: 'sub-2',
+        namespace: 'local',
+        semesterId: 'sem-offset',
+        name: 'OS',
+        code: null,
+        teacher: null,
+        room: null,
+        notes: null,
+        targetPct: null,
+        attendedOffset: -5, // clamps to 0 when raw is 1
+        missedOffset: 0,
+        createdAt: '',
+        updatedAt: '',
+        deletedAt: null,
+      },
+    ];
+
+    const occs = [
+      makeOccurrence('Attended', 'sub-1'),
+      makeOccurrence('Missed', 'sub-1'),
+      makeOccurrence('Attended', 'sub-2'),
+    ];
+
+    const sub1 = calculateAttendanceSummary(
+      occs.filter((o) => o.subjectId === 'sub-1'),
+      75,
+      subjects[0]
+    );
+    expect(sub1.attended).toBe(9);
+    expect(sub1.missed).toBe(2);
+    expect(sub1.total).toBe(11);
+
+    const sub2 = calculateAttendanceSummary(
+      occs.filter((o) => o.subjectId === 'sub-2'),
+      75,
+      subjects[1]
+    );
+    expect(sub2.attended).toBe(0);
+    expect(sub2.total).toBe(0);
+
+    const overall = calculateSemesterOverall(subjects, occs, semester);
+    expect(overall.attended).toBe(9);
+    expect(overall.missed).toBe(2);
+    expect(overall.total).toBe(11);
+  });
 });

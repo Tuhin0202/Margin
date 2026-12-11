@@ -16,6 +16,9 @@ import {
   ChevronUp,
   Edit3,
   History,
+  Minus,
+  Plus,
+  SlidersHorizontal,
   X,
 } from 'lucide-react';
 import {
@@ -38,12 +41,15 @@ import {
   calculateAttendanceSummary,
   calculateClassesNeeded,
   formatAttendancePercentage,
+  meetsTargetExact,
   resolveSubjectTarget,
 } from '../../domain/attendance/calculations';
 import {
+  setSubjectAttendanceCounts,
   softDeleteSubject,
   updateSubject,
 } from '../../data/local/repositories/subjectRepo';
+import { CountNumberInput } from '../../components/ui/CountNumberInput';
 import { ProvenanceBadge, StatusBadge } from '../../components/ui/Badge';
 import { cn } from '../../lib/utils';
 import ParticleButton, {
@@ -53,7 +59,7 @@ import { HoldToDeleteButton } from '../../components/ui/HoldToDeleteButton';
 import { EmptyState } from '../../components/ui/EmptyState';
 
 type Phase = 'closed' | 'open' | 'closing';
-type Page = 'overview' | 'edit' | 'history';
+type Page = 'overview' | 'attendance' | 'edit' | 'history';
 
 const RADIUS = 12;
 const SPRING: Transition = { type: 'spring', duration: 0.3, bounce: 0 };
@@ -116,6 +122,7 @@ export function SubjectTile({
   const wrapperRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const overviewRef = useRef<HTMLDivElement>(null);
+  const attendanceRef = useRef<HTMLDivElement>(null);
   const editRef = useRef<HTMLDivElement>(null);
   const historyRef = useRef<HTMLDivElement>(null);
 
@@ -146,7 +153,10 @@ export function SubjectTile({
     .filter((o) => o.subjectId === subject.id)
     .sort((a, b) => b.classDate.localeCompare(a.classDate));
   const target = resolveSubjectTarget(subject, semester);
-  const summary = calculateAttendanceSummary(subOccs, target);
+  const rawSummary = calculateAttendanceSummary(subOccs, target);
+  const summary = calculateAttendanceSummary(subOccs, target, subject);
+  const [editAttendedCount, setEditAttendedCount] = useState(summary.attended);
+  const [editMissedCount, setEditMissedCount] = useState(summary.missed);
   const needed = calculateClassesNeeded(summary.attended, summary.missed, target);
   const allowed = calculateAbsencesAllowed(
     summary.attended,
@@ -168,14 +178,18 @@ export function SubjectTile({
     setShowEditAdvanced(
       Boolean(subject.code || subject.teacher || subject.room || subject.notes)
     );
+    setEditAttendedCount(summary.attended);
+    setEditMissedCount(summary.missed);
   };
 
   const pageEl = (p: Page) =>
     p === 'overview'
       ? overviewRef.current
-      : p === 'edit'
-        ? editRef.current
-        : historyRef.current;
+      : p === 'attendance'
+        ? attendanceRef.current
+        : p === 'edit'
+          ? editRef.current
+          : historyRef.current;
 
   const preserveMobileScroll = (durationMs = 380) => {
     stopScrollGuardRef.current?.();
@@ -314,11 +328,18 @@ export function SubjectTile({
     }
   }, [openSeq, panelWidth]);
 
-  // Sideways slide between Overview, Edit, and History pages
+  // Sideways slide between Overview, Edit Attendance, Edit Subject, and History pages
   useEffect(() => {
     const el = pageEl(page);
     if (phaseRef.current !== 'open' || !el) return;
-    const offsetIndex = page === 'overview' ? 0 : page === 'edit' ? 1 : 2;
+    const offsetIndex =
+      page === 'overview'
+        ? 0
+        : page === 'attendance'
+          ? 1
+          : page === 'edit'
+            ? 2
+            : 3;
     const x = -offsetIndex * panelWidth;
     targetH.current = el.offsetHeight;
     if (reduced) {
@@ -341,7 +362,12 @@ export function SubjectTile({
       targetH.current = next;
       animate(h, next, reduced ? INSTANT : SPRING);
     });
-    for (const el of [overviewRef.current, editRef.current, historyRef.current]) {
+    for (const el of [
+      overviewRef.current,
+      attendanceRef.current,
+      editRef.current,
+      historyRef.current,
+    ]) {
       if (el) observer.observe(el);
     }
     return () => observer.disconnect();
@@ -377,6 +403,25 @@ export function SubjectTile({
   };
 
   const editAction = useParticleAction();
+  const attendanceAction = useParticleAction();
+
+  const handleSaveAttendance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await attendanceAction.run(async () => {
+      const res = await setSubjectAttendanceCounts(subject.id, {
+        attended: editAttendedCount,
+        missed: editMissedCount,
+      });
+
+      if (!res.ok) {
+        onError(res.message);
+        return false;
+      }
+      onNotice(`Updated attendance for "${res.data.name}"`);
+      setTimeout(() => setPage('overview'), 360);
+      return true;
+    });
+  };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -637,6 +682,26 @@ export function SubjectTile({
                     <button
                       type="button"
                       onClick={() => {
+                        setEditAttendedCount(summary.attended);
+                        setEditMissedCount(summary.missed);
+                        attendanceAction.reset();
+                        setPage('attendance');
+                      }}
+                      className={ITEM_CLASS}
+                    >
+                      <SlidersHorizontal size={14} className="text-text-tertiary shrink-0" />
+                      <span className="flex-1 font-medium">
+                        Edit Attendance
+                      </span>
+                      <span className="text-[11px] font-mono text-text-tertiary tabular-nums">
+                        {summary.attended}A / {summary.missed}M
+                      </span>
+                      <ChevronRight size={14} className="text-text-tertiary" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
                         editAction.reset();
                         setPage('edit');
                       }}
@@ -677,7 +742,157 @@ export function SubjectTile({
                 </motion.div>
               </div>
 
-              {/* PAGE 2: Edit Subject */}
+              {/* PAGE 2: Edit Attendance Counts */}
+              <div
+                ref={attendanceRef}
+                inert={page !== 'attendance'}
+                className={cn(
+                  'shrink-0 p-5 flex flex-col gap-3 transition-opacity duration-200',
+                  page !== 'attendance' && 'opacity-0 pointer-events-none'
+                )}
+                style={{ width: panelWidth }}
+              >
+                <div className="flex items-center justify-between gap-2 pb-2 border-b border-border-default">
+                  <button
+                    type="button"
+                    onClick={() => setPage('overview')}
+                    className="flex items-center gap-1.5 text-xs font-medium text-text-primary hover:opacity-80 cursor-pointer"
+                  >
+                    <ChevronLeft size={15} />
+                    <span>Edit Attendance</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Close subject details"
+                    onClick={() => closeTile(false, true)}
+                    className="p-1 rounded-full text-text-tertiary hover:text-text-primary cursor-pointer"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+
+                {(() => {
+                  const previewTotal = editAttendedCount + editMissedCount;
+                  const previewPct =
+                    previewTotal > 0 ? (100 * editAttendedCount) / previewTotal : null;
+                  const previewMeets = meetsTargetExact(
+                    editAttendedCount,
+                    previewTotal,
+                    target
+                  );
+                  const previewColor =
+                    previewMeets === null
+                      ? 'text-text-secondary'
+                      : previewMeets
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-red-700 dark:text-red-400';
+                  const hasCustomCounts =
+                    editAttendedCount !== rawSummary.attended ||
+                    editMissedCount !== rawSummary.missed;
+
+                  return (
+                    <form onSubmit={handleSaveAttendance} className="flex flex-col gap-2.5">
+                      <div className="flex items-center justify-between rounded-lg bg-bg-secondary border border-border-default px-3 py-2 text-xs">
+                        <span className="font-mono text-text-secondary tabular-nums">
+                          {editAttendedCount}/{previewTotal} counted
+                        </span>
+                        <span className={cn('font-mono font-bold tabular-nums', previewColor)}>
+                          {formatAttendancePercentage(previewPct)}
+                        </span>
+                      </div>
+
+                      {[
+                        {
+                          id: `${uid}-edit-attended`,
+                          label: 'Attended',
+                          shortLabel: 'attended classes',
+                          accentClass: 'text-emerald-700 dark:text-emerald-400',
+                          val: editAttendedCount,
+                          setVal: setEditAttendedCount,
+                        },
+                        {
+                          id: `${uid}-edit-missed`,
+                          label: 'Missed',
+                          shortLabel: 'missed classes',
+                          accentClass: 'text-red-600 dark:text-red-400',
+                          val: editMissedCount,
+                          setVal: setEditMissedCount,
+                        },
+                      ].map((row) => (
+                        <div
+                          key={row.id}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-border-default bg-bg-secondary px-3 py-2"
+                        >
+                          <label
+                            htmlFor={row.id}
+                            className={cn('text-xs font-sans font-semibold', row.accentClass)}
+                          >
+                            {row.label}
+                          </label>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              aria-label={`Decrement ${row.shortLabel}`}
+                              disabled={row.val <= 0}
+                              onClick={() => row.setVal((v) => Math.max(0, v - 1))}
+                              className="flex size-7 items-center justify-center rounded-full border border-border-default bg-bg-secondary-surface text-text-primary hover:border-border-heavy disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+                            >
+                              <Minus size={13} />
+                            </button>
+                            <CountNumberInput
+                              id={row.id}
+                              value={row.val}
+                              max={9999}
+                              onValueChange={row.setVal}
+                              className="w-12 bg-transparent text-center font-mono text-base font-bold tabular-nums text-text-primary focus:outline-none"
+                            />
+                            <button
+                              type="button"
+                              aria-label={`Increment ${row.shortLabel}`}
+                              disabled={row.val >= 9999}
+                              onClick={() => row.setVal((v) => Math.min(9999, v + 1))}
+                              className="flex size-7 items-center justify-center rounded-full border border-border-default bg-bg-secondary-surface text-text-primary hover:border-border-heavy disabled:opacity-35 disabled:pointer-events-none cursor-pointer"
+                            >
+                              <Plus size={13} />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+
+                      <div className="flex items-center justify-between gap-2 text-[11px] font-mono text-text-tertiary px-0.5">
+                        <span>
+                          Recorded: {rawSummary.attended}A · {rawSummary.missed}M
+                        </span>
+                        {hasCustomCounts && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditAttendedCount(rawSummary.attended);
+                              setEditMissedCount(rawSummary.missed);
+                            }}
+                            className="text-text-secondary hover:text-text-primary underline underline-offset-4 cursor-pointer"
+                          >
+                            Reset to recorded
+                          </button>
+                        )}
+                      </div>
+
+                      <ParticleButton
+                        type="submit"
+                        status={attendanceAction.status}
+                        pendingLabel="Saving"
+                        successLabel="Saved"
+                        errorLabel="Try again"
+                        className="mt-1 w-full py-2.5 uppercase tracking-wider"
+                      >
+                        Save Attendance
+                      </ParticleButton>
+                    </form>
+                  );
+                })()}
+              </div>
+
+              {/* PAGE 3: Edit Subject */}
               <div
                 ref={editRef}
                 inert={page !== 'edit'}
@@ -808,7 +1023,7 @@ export function SubjectTile({
                 </form>
               </div>
 
-              {/* PAGE 3: Attendance History */}
+              {/* PAGE 4: Attendance History */}
               <div
                 ref={historyRef}
                 inert={page !== 'history'}

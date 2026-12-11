@@ -107,7 +107,7 @@ export function buildSemesterCsv(
   for (const sub of activeSubjects) {
     const subOccs = nonDeletedOccs.filter((o) => o.subjectId === sub.id);
     const target = resolveSubjectTarget(sub, semester);
-    const summary = calculateAttendanceSummary(subOccs, target);
+    const summary = calculateAttendanceSummary(subOccs, target, sub);
     lines.push(
       csvRow([
         'summary',

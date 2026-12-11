@@ -9,6 +9,7 @@ import {
 } from '../../data/local/repositories/semesterRepo';
 import {
   createSubject,
+  setSubjectAttendanceCounts,
   softDeleteSubject,
 } from '../../data/local/repositories/subjectRepo';
 import {
@@ -463,5 +464,66 @@ describe('Dexie local repositories and invariants', () => {
     expect(await testDb.occurrences.count()).toBe(0);
     expect(await testDb.attendanceHistory.count()).toBe(0);
     expect(await testDb.settings.count()).toBe(0);
+  });
+
+  it('setSubjectAttendanceCounts stores offsets relative to recorded occurrences and resets on duplicateSemester', async () => {
+    const now = new Date('2026-08-12T10:00:00Z');
+    const semRes = await createSemester(
+      { name: 'Fall 2026', startDate: '2026-08-01', endDate: '2026-08-20', timezone: 'UTC' },
+      testDb,
+      now
+    );
+    if (!semRes.ok) throw new Error('failed');
+    const subRes = await createSubject({ semesterId: semRes.data.id, name: 'DBMS' }, testDb, now);
+    if (!subRes.ok) throw new Error('failed');
+    await addRecurringSlot(
+      { semesterId: semRes.data.id, subjectId: subRes.data.id, weekday: 3 },
+      testDb,
+      now
+    );
+
+    const occs = await testDb.occurrences.where('subjectId').equals(subRes.data.id).toArray();
+    await setOccurrenceStatus(occs[0].id, 'Attended', null, testDb, now);
+    await setOccurrenceStatus(occs[1].id, 'Missed', null, testDb, now);
+
+    const customRes = await setSubjectAttendanceCounts(
+      subRes.data.id,
+      { attended: 10, missed: 3 },
+      testDb,
+      now
+    );
+    expect(customRes.ok).toBe(true);
+    if (customRes.ok) {
+      expect(customRes.data.attendedOffset).toBe(9);
+      expect(customRes.data.missedOffset).toBe(2);
+    }
+
+    const downRes = await setSubjectAttendanceCounts(
+      subRes.data.id,
+      { attended: 0, missed: 0 },
+      testDb,
+      now
+    );
+    expect(downRes.ok).toBe(true);
+    if (downRes.ok) {
+      expect(downRes.data.attendedOffset).toBe(-1);
+      expect(downRes.data.missedOffset).toBe(-1);
+    }
+
+    const dupRes = await duplicateSemester(
+      semRes.data.id,
+      { name: 'Spring 2027', startDate: '2027-01-05', endDate: '2027-01-20', timezone: 'UTC' },
+      testDb,
+      now
+    );
+    expect(dupRes.ok).toBe(true);
+    if (dupRes.ok) {
+      const dupSubjects = await testDb.subjects
+        .where('semesterId')
+        .equals(dupRes.data.semester.id)
+        .toArray();
+      expect(dupSubjects[0].attendedOffset).toBe(0);
+      expect(dupSubjects[0].missedOffset).toBe(0);
+    }
   });
 });

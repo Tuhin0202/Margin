@@ -95,7 +95,8 @@ export default function NotificationsView({
       const target = resolveSubjectTarget(sub, semester);
       const summary = calculateAttendanceSummary(
         activeOccs.filter((o) => o.subjectId === sub.id),
-        target
+        target,
+        sub
       );
       if (summary.meetsTarget === false) {
         list.push({

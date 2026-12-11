@@ -40,6 +40,8 @@ export interface LocalSubject extends LocalBase {
   room: string | null;
   notes: string | null;
   targetPct: number | null; // Null means use semester.defaultTargetPct
+  attendedOffset?: number | null; // Manual adjustment added to recorded Attended classes
+  missedOffset?: number | null; // Manual adjustment added to recorded Missed classes
 }
 
 export interface LocalRecurringSlot extends LocalBase {

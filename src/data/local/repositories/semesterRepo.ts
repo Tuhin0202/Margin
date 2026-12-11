@@ -471,6 +471,8 @@ export async function duplicateSemester(
           ...sub,
           id: newSubId,
           semesterId: newSemesterId,
+          attendedOffset: 0,
+          missedOffset: 0,
           createdAt: nowIso,
           updatedAt: nowIso,
           deletedAt: null,

@@ -68,6 +68,8 @@ export async function createSubject(
         room: input.room?.trim() || null,
         notes: input.notes?.trim() || null,
         targetPct,
+        attendedOffset: 0,
+        missedOffset: 0,
         createdAt: nowIso,
         updatedAt: nowIso,
         deletedAt: null,
@@ -120,6 +122,69 @@ export async function updateSubject(
     await database.subjects.put(updated);
     return updated;
   });
+}
+
+export interface SetSubjectAttendanceCountsInput {
+  attended: number;
+  missed: number;
+}
+
+/**
+ * Customize a subject's displayed Attended and Missed counts without mutating
+ * or fabricating dated calendar occurrences: stores the delta from recorded
+ * non-deleted occurrences on the subject record.
+ */
+export async function setSubjectAttendanceCounts(
+  subjectId: string,
+  counts: SetSubjectAttendanceCountsInput,
+  database: MarginDB = defaultDb,
+  now: Date = new Date()
+): Promise<TxResult<LocalSubject>> {
+  return runLocalTx(
+    database,
+    'rw',
+    [database.subjects, database.occurrences],
+    async () => {
+      const existing = await database.subjects.get(subjectId);
+      if (!existing || existing.deletedAt !== null) {
+        throw new DomainTxError('NOT_FOUND', 'Subject not found.');
+      }
+
+      if (
+        !Number.isInteger(counts.attended) ||
+        !Number.isInteger(counts.missed) ||
+        counts.attended < 0 ||
+        counts.missed < 0
+      ) {
+        throw new DomainTxError(
+          'VALIDATION_ERROR',
+          'Attended and Missed counts must be non-negative whole numbers.'
+        );
+      }
+
+      const subjectOccs = await database.occurrences
+        .where('subjectId')
+        .equals(subjectId)
+        .toArray();
+      let rawAttended = 0;
+      let rawMissed = 0;
+      for (const occ of subjectOccs) {
+        if (occ.deletedAt !== null) continue;
+        if (occ.status === 'Attended') rawAttended += 1;
+        else if (occ.status === 'Missed') rawMissed += 1;
+      }
+
+      const updated: LocalSubject = {
+        ...existing,
+        attendedOffset: counts.attended - rawAttended,
+        missedOffset: counts.missed - rawMissed,
+        updatedAt: now.toISOString(),
+      };
+
+      await database.subjects.put(updated);
+      return updated;
+    }
+  );
 }
 
 /**

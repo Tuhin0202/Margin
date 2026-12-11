@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Calculator,
@@ -35,67 +35,7 @@ import {
   SelectValue,
 } from '../../components/ui/select';
 
-interface SimulatorNumberInputProps {
-  id: string;
-  value: number;
-  max?: number;
-  onValueChange: (val: number) => void;
-  className?: string;
-}
-
-function SimulatorNumberInput({
-  id,
-  value,
-  max = 1000,
-  onValueChange,
-  className,
-}: SimulatorNumberInputProps) {
-  const [rawText, setRawText] = useState(() => String(value));
-  const isFocusedRef = useRef(false);
-
-  useEffect(() => {
-    if (!isFocusedRef.current) {
-      setRawText(String(value));
-    } else if (value === 0 && rawText !== '' && rawText !== '0') {
-      setRawText('0');
-    }
-  }, [value, rawText]);
-
-  return (
-    <input
-      id={id}
-      type="text"
-      inputMode="numeric"
-      pattern="[0-9]*"
-      value={rawText}
-      onFocus={(e) => {
-        isFocusedRef.current = true;
-        e.currentTarget.select();
-      }}
-      onBlur={() => {
-        isFocusedRef.current = false;
-        setRawText(String(value));
-      }}
-      onChange={(e) => {
-        let digits = e.target.value.replace(/\D/g, '');
-        if (digits === '') {
-          setRawText('');
-          onValueChange(0);
-          return;
-        }
-        if (rawText === '0' && digits.length === 2) {
-          digits = digits[0] === '0' ? digits.slice(1) : digits[0];
-        } else {
-          digits = digits.replace(/^0+(?=\d)/, '');
-        }
-        const clamped = Math.min(max, Math.max(0, Number(digits)));
-        setRawText(String(clamped));
-        onValueChange(clamped);
-      }}
-      className={className}
-    />
-  );
-}
+import { CountNumberInput } from '../../components/ui/CountNumberInput';
 
 interface CounterRowProps {
   id: string;
@@ -145,7 +85,7 @@ function CounterRow({
         >
           <Minus size={14} />
         </button>
-        <SimulatorNumberInput
+        <CountNumberInput
           id={id}
           value={value}
           max={max}
@@ -211,7 +151,8 @@ export default function WhatIfView({
         sub.id,
         calculateAttendanceSummary(
           activeOccurrences.filter((o) => o.subjectId === sub.id),
-          target
+          target,
+          sub
         )
       );
     }
@@ -224,7 +165,11 @@ export default function WhatIfView({
       }
     return (
         subjectSummaries.get(selectedSubject.id) ??
-        calculateAttendanceSummary([], resolveSubjectTarget(selectedSubject, semester))
+        calculateAttendanceSummary(
+          [],
+          resolveSubjectTarget(selectedSubject, semester),
+          selectedSubject
+        )
       );
 }, [resolvedScope, selectedSubject, overallSummary, subjectSummaries, semester]);
 
