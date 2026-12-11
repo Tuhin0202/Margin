@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, WifiOff, X } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import {
-  getTabDocumentTitle,
-  isNavTab,
+  type AppRoute,
+  getRouteDocumentTitle,
+  isAppRoute,
   type NavigationHistoryState,
   type NavTab,
-  pathToTab,
+  pathToRoute,
   tabToPath,
 } from './lib/navigation';
 import { Toaster, usePromiseToast } from './components/ui/PromiseToast';
@@ -32,27 +33,31 @@ import SettingsView from './features/settings/SettingsView';
 import TrashView from './features/trash/TrashView';
 import ProfileView from './features/profile/ProfileView';
 import NotificationsView from './features/notifications/NotificationsView';
+import NotFoundView from './features/not-found/NotFoundView';
 
 function getInitialHistoryEntry(): NavigationHistoryState {
   if (typeof window === 'undefined') {
     return { tab: 'dashboard' };
   }
   const state = window.history.state as Partial<NavigationHistoryState> | null;
-  if (state && isNavTab(state.tab)) {
+  if (state && isAppRoute(state.tab)) {
     return {
       tab: state.tab,
       subjectId: state.subjectId ?? null,
       date: state.date ?? null,
     };
   }
-  return { tab: pathToTab(window.location.pathname) };
+  return { tab: pathToRoute(window.location.pathname) };
 }
 
 export default function App() {
   const initialHistory = useMemo(() => getInitialHistoryEntry(), []);
-  const [activeTab, setActiveTab] = useState<NavTab>(initialHistory.tab);
-  const activeTabRef = useRef<NavTab>(activeTab);
+  const [activeTab, setActiveTab] = useState<AppRoute>(initialHistory.tab);
+  const activeTabRef = useRef<AppRoute>(activeTab);
   activeTabRef.current = activeTab;
+  const [notFoundPath, setNotFoundPath] = useState<string>(() =>
+    typeof window !== 'undefined' ? window.location.pathname : '/'
+  );
 
   const toaster = usePromiseToast();
   const { notifyError, notifySuccess, clear: clearToasts, show: showToast } = toaster;
@@ -75,26 +80,42 @@ export default function App() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const state = window.history.state as Partial<NavigationHistoryState> | null;
+    if (initialHistory.tab === 'not-found') {
+      const currentPath = window.location.pathname || '/';
+      setNotFoundPath(currentPath);
+      if (!state || !isAppRoute(state.tab)) {
+        window.history.replaceState(
+          initialHistory,
+          '',
+          currentPath + window.location.search
+        );
+      }
+      document.title = getRouteDocumentTitle('not-found');
+      return;
+    }
     const targetPath = tabToPath(initialHistory.tab);
-    if (!state || !isNavTab(state.tab) || window.location.pathname !== targetPath) {
+    if (!state || !isAppRoute(state.tab) || window.location.pathname !== targetPath) {
       window.history.replaceState(initialHistory, '', targetPath);
     }
-    document.title = getTabDocumentTitle(initialHistory.tab);
+    document.title = getRouteDocumentTitle(initialHistory.tab);
   }, [initialHistory]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = (event: PopStateEvent) => {
       const state = event.state as Partial<NavigationHistoryState> | null;
-      const nextTab =
-        state && isNavTab(state.tab)
+      const nextRoute =
+        state && isAppRoute(state.tab)
           ? state.tab
-          : pathToTab(window.location.pathname);
-      activeTabRef.current = nextTab;
-      setActiveTab(nextTab);
+          : pathToRoute(window.location.pathname);
+      activeTabRef.current = nextRoute;
+      setActiveTab(nextRoute);
+      if (nextRoute === 'not-found') {
+        setNotFoundPath(window.location.pathname || '/');
+      }
       setRequestedSubjectId(state?.subjectId ?? null);
       setRequestedDate(state?.date ?? null);
-      document.title = getTabDocumentTitle(nextTab);
+      document.title = getRouteDocumentTitle(nextRoute);
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -137,7 +158,7 @@ export default function App() {
         } else {
           window.history.pushState(nextState, '', targetPath);
         }
-        document.title = getTabDocumentTitle(nextTab);
+        document.title = getRouteDocumentTitle(nextTab);
       }
     },
     []
@@ -324,7 +345,17 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'profile' ? (
+        {activeTab === 'not-found' ? (
+          <NotFoundView
+            pathname={notFoundPath}
+            onGoHome={() => navigateToTab('dashboard')}
+            onGoBack={
+              typeof window !== 'undefined' && window.history.length > 1
+                ? () => window.history.back()
+                : undefined
+            }
+          />
+        ) : activeTab === 'profile' ? (
           <ProfileView
             studentName={studentName}
             onError={notifyError}

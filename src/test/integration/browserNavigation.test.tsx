@@ -6,7 +6,12 @@ import {
   setActiveSemesterId,
   setStudentName,
 } from '../../data/local/repositories/settingsRepo';
-import { pathToTab, tabToPath } from '../../lib/navigation';
+import {
+  getRouteDocumentTitle,
+  pathToRoute,
+  pathToTab,
+  tabToPath,
+} from '../../lib/navigation';
 
 async function seedMinimalSemester() {
   const now = new Date().toISOString();
@@ -56,6 +61,9 @@ describe('Browser History navigation', () => {
     expect(pathToTab('/Calendar/')).toBe('calendar');
     expect(pathToTab('/subjects')).toBe('subjects');
     expect(pathToTab('/unknown-route')).toBe('dashboard');
+    expect(pathToRoute('/unknown-route')).toBe('not-found');
+    expect(pathToRoute('/subjects/')).toBe('subjects');
+    expect(getRouteDocumentTitle('not-found')).toBe('Margin — Page Not Found');
   });
 
   it('opens directly on a deep URL path like /calendar', async () => {
@@ -130,6 +138,42 @@ describe('Browser History navigation', () => {
     await waitFor(() => {
       expect(window.location.pathname).toBe('/subjects');
       expect(screen.getByRole('heading', { name: 'Subjects' })).toBeInTheDocument();
+    });
+  });
+
+  it('renders a 404 screen on unknown routes and recovers cleanly to Dashboard', async () => {
+    await seedMinimalSemester();
+    window.history.replaceState(null, '', '/calender');
+
+    render(<App />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Page Not Found' })
+    ).toBeInTheDocument();
+    expect(screen.getByText('/calender')).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/calender');
+    expect(document.title).toBe('Margin — Page Not Found');
+
+    fireEvent.click(screen.getByRole('button', { name: /Back to Dashboard/i }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Dashboard' })
+    ).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/');
+    expect(document.title).toBe('Margin — College Attendance Tracker');
+
+    window.history.back();
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/calender');
+      expect(
+        screen.getByRole('heading', { name: 'Page Not Found' })
+      ).toBeInTheDocument();
+    });
+
+    window.history.forward();
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/');
+      expect(screen.getByRole('heading', { name: 'Dashboard' })).toBeInTheDocument();
     });
   });
 });

@@ -13,14 +13,14 @@ import {
   Download,
 } from 'lucide-react';
 import { LocalSemester, LocalSubject } from '../domain/types';
-import { type NavTab, tabToPath } from '../lib/navigation';
+import { type AppRoute, type NavTab, tabToPath } from '../lib/navigation';
 import { MorphicNavbar } from './ui/MorphicNavbar';
 import { ActionSearchBar, type CommandItem } from './ui/ActionSearchBar';
 
 export type { NavTab };
 
 interface SidebarProps {
-  activeTab: NavTab;
+  activeTab: AppRoute;
   setActiveTab: (tab: NavTab) => void;
   semesters: LocalSemester[];
   activeSemester: LocalSemester | null;
@@ -274,7 +274,7 @@ export default function Sidebar({
               </span>
             </button>
 
-            <MorphicNavbar
+            <MorphicNavbar<AppRoute>
               items={PRIMARY_NAV.map((item) => ({
                 id: item.id,
                 name: item.label,
@@ -282,7 +282,9 @@ export default function Sidebar({
                 href: tabToPath(item.id),
               }))}
               activeId={activeTab}
-              onSelect={setActiveTab}
+              onSelect={(id) => {
+                if (id !== 'not-found') setActiveTab(id);
+              }}
               compact
             />
           </div>
