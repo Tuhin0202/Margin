@@ -36,6 +36,7 @@ export interface SplitNavItem<T extends string = string> {
   id: T;
   name: string;
   domId?: string;
+  href?: string;
 }
 
 export interface MorphicNavbarProps<T extends string = string> {
@@ -175,6 +176,7 @@ function ChevronIcon() {
 interface SegmentProps {
   id: string;
   domId?: string;
+  href?: string;
   name: string;
   x: MotionValue<number>;
   prevX?: MotionValue<number>;
@@ -193,6 +195,7 @@ interface SegmentProps {
 function Segment({
   id,
   domId,
+  href,
   name,
   x,
   prevX,
@@ -241,9 +244,18 @@ function Segment({
             : 'border-border-default text-text-secondary font-normal hover:text-text-primary'
         )}
         draggable={false}
-        href={`#${id}`}
+        href={href ?? `#${id}`}
         inert={hidden || undefined}
         onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+          if (
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey ||
+            event.button !== 0
+          ) {
+            return;
+          }
           event.preventDefault();
           onSelect();
         }}
@@ -610,6 +622,7 @@ export function MorphicNavbar<T extends string = string>({
             fold={fold}
             hidden={folded && index !== activeIndex}
             highlighted={index === highlightIndex}
+            href={item.href}
             id={item.id}
             key={`${count}-${item.id}`}
             linkRef={(el) => {

@@ -1,6 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, WifiOff, X } from 'lucide-react';
-import Sidebar, { NavTab } from './components/Sidebar';
+import Sidebar from './components/Sidebar';
+import {
+  getTabDocumentTitle,
+  isNavTab,
+  type NavigationHistoryState,
+  type NavTab,
+  pathToTab,
+  tabToPath,
+} from './lib/navigation';
 import { Toaster, usePromiseToast } from './components/ui/PromiseToast';
 import { useMarginData } from './hooks/useMarginData';
 import { db } from './data/local/db';
@@ -25,8 +33,27 @@ import TrashView from './features/trash/TrashView';
 import ProfileView from './features/profile/ProfileView';
 import NotificationsView from './features/notifications/NotificationsView';
 
+function getInitialHistoryEntry(): NavigationHistoryState {
+  if (typeof window === 'undefined') {
+    return { tab: 'dashboard' };
+  }
+  const state = window.history.state as Partial<NavigationHistoryState> | null;
+  if (state && isNavTab(state.tab)) {
+    return {
+      tab: state.tab,
+      subjectId: state.subjectId ?? null,
+      date: state.date ?? null,
+    };
+  }
+  return { tab: pathToTab(window.location.pathname) };
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState<NavTab>('dashboard');
+  const initialHistory = useMemo(() => getInitialHistoryEntry(), []);
+  const [activeTab, setActiveTab] = useState<NavTab>(initialHistory.tab);
+  const activeTabRef = useRef<NavTab>(activeTab);
+  activeTabRef.current = activeTab;
+
   const toaster = usePromiseToast();
   const { notifyError, notifySuccess, clear: clearToasts, show: showToast } = toaster;
   const [reminderBanner, setReminderBanner] = useState<{
@@ -36,10 +63,85 @@ export default function App() {
   const [isOffline, setIsOffline] = useState<boolean>(
     typeof navigator !== 'undefined' ? !navigator.onLine : false
   );
-  const [requestedSubjectId, setRequestedSubjectId] = useState<string | null>(null);
-  const [requestedDate, setRequestedDate] = useState<string | null>(null);
+  const [requestedSubjectId, setRequestedSubjectId] = useState<string | null>(
+    initialHistory.subjectId ?? null
+  );
+  const [requestedDate, setRequestedDate] = useState<string | null>(
+    initialHistory.date ?? null
+  );
 
   const reminderCheckedForSemesterRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const state = window.history.state as Partial<NavigationHistoryState> | null;
+    const targetPath = tabToPath(initialHistory.tab);
+    if (!state || !isNavTab(state.tab) || window.location.pathname !== targetPath) {
+      window.history.replaceState(initialHistory, '', targetPath);
+    }
+    document.title = getTabDocumentTitle(initialHistory.tab);
+  }, [initialHistory]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = (event: PopStateEvent) => {
+      const state = event.state as Partial<NavigationHistoryState> | null;
+      const nextTab =
+        state && isNavTab(state.tab)
+          ? state.tab
+          : pathToTab(window.location.pathname);
+      activeTabRef.current = nextTab;
+      setActiveTab(nextTab);
+      setRequestedSubjectId(state?.subjectId ?? null);
+      setRequestedDate(state?.date ?? null);
+      document.title = getTabDocumentTitle(nextTab);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateToTab = useCallback(
+    (
+      nextTab: NavTab,
+      options?: {
+        replace?: boolean;
+        subjectId?: string | null;
+        date?: string | null;
+      }
+    ) => {
+      const nextSubjectId = options?.subjectId ?? null;
+      const nextDate = options?.date ?? null;
+      if (
+        !options?.replace &&
+        nextTab === activeTabRef.current &&
+        nextSubjectId === null &&
+        nextDate === null
+      ) {
+        return;
+      }
+
+      activeTabRef.current = nextTab;
+      setActiveTab(nextTab);
+      setRequestedSubjectId(nextSubjectId);
+      setRequestedDate(nextDate);
+
+      if (typeof window !== 'undefined') {
+        const nextState: NavigationHistoryState = {
+          tab: nextTab,
+          ...(nextSubjectId ? { subjectId: nextSubjectId } : {}),
+          ...(nextDate ? { date: nextDate } : {}),
+        };
+        const targetPath = tabToPath(nextTab);
+        if (options?.replace) {
+          window.history.replaceState(nextState, '', targetPath);
+        } else {
+          window.history.pushState(nextState, '', targetPath);
+        }
+        document.title = getTabDocumentTitle(nextTab);
+      }
+    },
+    []
+  );
 
   const {
     semesters,
@@ -150,13 +252,11 @@ export default function App() {
   };
 
   const handleQuickJumpSubject = (subjectId: string) => {
-    setRequestedSubjectId(subjectId);
-    setActiveTab('subjects');
+    navigateToTab('subjects', { subjectId });
   };
 
   const handleQuickJumpDate = (dateStr: string) => {
-    setRequestedDate(dateStr);
-    setActiveTab('calendar');
+    navigateToTab('calendar', { date: dateStr });
   };
 
   const trashCount = trashedSemesters.length + trashedSubjects.length;
@@ -165,7 +265,7 @@ export default function App() {
     <div className="min-h-screen bg-bg-primary text-text-primary flex flex-col">
       <Sidebar
         activeTab={activeTab}
-        setActiveTab={setActiveTab}
+        setActiveTab={navigateToTab}
         semesters={semesters}
         activeSemester={activeSemester}
         subjects={subjects}
@@ -205,7 +305,7 @@ export default function App() {
                   type="button"
                   onClick={() => {
                     setReminderBanner(null);
-                    setActiveTab('calendar');
+                    navigateToTab('calendar');
                   }}
                   className="px-3.5 py-1.5 rounded-full bg-[#111315] text-white dark:bg-[#F3F4F6] dark:text-[#111315] font-semibold text-[11px] uppercase tracking-wider cursor-pointer"
                 >
@@ -234,7 +334,7 @@ export default function App() {
               semester={activeSemester}
               subjects={subjects}
               occurrences={occurrences}
-              onNavigate={setActiveTab}
+              onNavigate={navigateToTab}
             />
           ) : activeTab === 'trash' ? (
             <TrashView
@@ -256,7 +356,7 @@ export default function App() {
                 reminderCheckedForSemesterRef.current = null;
                 setReminderBanner(null);
                 clearToasts();
-                setActiveTab('dashboard');
+                navigateToTab('dashboard', { replace: true });
                 notifySuccess('All data erased');
               }}
               onError={notifyError}
@@ -276,7 +376,7 @@ export default function App() {
                   subjects={subjects}
                   occurrences={occurrences}
                   onSelectSemester={handleSelectSemester}
-                  onNavigate={setActiveTab}
+                  onNavigate={navigateToTab}
                   onError={notifyError}
                   onNotice={notifySuccess}
                 />

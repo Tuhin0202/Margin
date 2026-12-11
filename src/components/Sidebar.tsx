@@ -13,19 +13,11 @@ import {
   Download,
 } from 'lucide-react';
 import { LocalSemester, LocalSubject } from '../domain/types';
+import { type NavTab, tabToPath } from '../lib/navigation';
 import { MorphicNavbar } from './ui/MorphicNavbar';
 import { ActionSearchBar, type CommandItem } from './ui/ActionSearchBar';
 
-export type NavTab =
-  | 'dashboard'
-  | 'calendar'
-  | 'subjects'
-  | 'timetable'
-  | 'what-if'
-  | 'settings'
-  | 'trash'
-  | 'notifications'
-  | 'profile';
+export type { NavTab };
 
 interface SidebarProps {
   activeTab: NavTab;
@@ -287,6 +279,7 @@ export default function Sidebar({
                 id: item.id,
                 name: item.label,
                 domId: `nav-${item.id}`,
+                href: tabToPath(item.id),
               }))}
               activeId={activeTab}
               onSelect={setActiveTab}
