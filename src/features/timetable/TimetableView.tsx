@@ -209,10 +209,7 @@ export default function TimetableView({
     <div className="flex flex-col gap-2">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 px-1 pb-1">
         <div>
-          <span className="text-xs font-mono text-text-secondary">
-            Ordered weekly list (no clock times or timeline)
-          </span>
-          <h1 className="font-page-title text-[3rem] md:text-[3.75rem] leading-[1.05] tracking-tight text-text-primary mt-1">
+          <h1 className="font-page-title text-[3rem] md:text-[3.75rem] leading-[1.05] tracking-tight text-text-primary">
             Timetable
           </h1>
         </div>
