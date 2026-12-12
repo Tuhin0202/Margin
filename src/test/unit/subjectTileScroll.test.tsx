@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import SubjectsView from '../../features/subjects/SubjectsView';
 import { SubjectTile } from '../../features/subjects/SubjectTile';
 import type { LocalSemester, LocalSubject } from '../../domain/types';
 
@@ -165,6 +166,108 @@ describe('SubjectTile mobile scroll preservation', () => {
         value: prevWidth,
         configurable: true,
       });
+    }
+  });
+
+  it('adds bottom scroll clearance in SubjectsView when a bottom expanded panel overflows the grid', async () => {
+    const getBCRSpy = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.className.includes('grid')) {
+          return {
+            top: 140,
+            bottom: 450,
+            left: 0,
+            right: 390,
+            width: 390,
+            height: 310,
+            x: 0,
+            y: 140,
+            toJSON: () => ({}),
+          };
+        }
+        if (this.className.includes('[overflow-anchor:none]')) {
+          return {
+            top: 330,
+            bottom: 450,
+            left: 0,
+            right: 390,
+            width: 390,
+            height: 120,
+            x: 0,
+            y: 330,
+            toJSON: () => ({}),
+          };
+        }
+        return {
+          top: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          width: 0,
+          height: 0,
+          x: 0,
+          y: 0,
+          toJSON: () => ({}),
+        };
+      });
+
+    const originalOffsetHeight = Object.getOwnPropertyDescriptor(
+      HTMLElement.prototype,
+      'offsetHeight'
+    );
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get() {
+        return this.className.includes('shrink-0 p-5') ? 430 : 120;
+      },
+    });
+
+    try {
+      const { container } = render(
+        <SubjectsView
+          semester={SEMESTER}
+          subjects={[SUBJECT]}
+          occurrences={[]}
+          attendanceHistory={[]}
+          onError={vi.fn()}
+          onNotice={vi.fn()}
+        />
+      );
+
+      expect(
+        container.querySelector('[data-subjects-bottom-spacer="true"]')
+      ).toBeNull();
+
+      fireEvent.click(screen.getByRole('button', { name: /Distributed Systems/i }), {
+        detail: 1,
+      });
+
+      const spacer = container.querySelector(
+        '[data-subjects-bottom-spacer="true"]'
+      ) as HTMLElement | null;
+      expect(spacer).toBeTruthy();
+      expect(spacer?.style.height).toBe('310px');
+
+      fireEvent.click(
+        screen.getAllByRole('button', { name: 'Close subject details' })[0],
+        { detail: 0 }
+      );
+
+      await waitFor(() => {
+        expect(
+          container.querySelector('[data-subjects-bottom-spacer="true"]')
+        ).toBeNull();
+      });
+    } finally {
+      getBCRSpy.mockRestore();
+      if (originalOffsetHeight) {
+        Object.defineProperty(
+          HTMLElement.prototype,
+          'offsetHeight',
+          originalOffsetHeight
+        );
+      }
     }
   });
 });

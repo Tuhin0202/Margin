@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   BookOpen,
@@ -47,7 +47,45 @@ export default function SubjectsView({
   const [customTarget, setCustomTarget] = useState('');
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
   const [autoOpenId, setAutoOpenId] = useState<string | null>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [openPanelInfo, setOpenPanelInfo] = useState<{
+    subjectId: string;
+    panelHeight: number;
+    tileEl: HTMLDivElement;
+  } | null>(null);
+  const [extraBottomPx, setExtraBottomPx] = useState(0);
   const addSubjectAction = useParticleAction();
+
+  const handlePanelHeightChange = useCallback(
+    (
+      subjectId: string,
+      panelHeight: number | null,
+      tileEl: HTMLDivElement | null
+    ) => {
+      if (panelHeight === null || !tileEl) {
+        setOpenPanelInfo((prev) => (prev?.subjectId === subjectId ? null : prev));
+        return;
+      }
+      setOpenPanelInfo({ subjectId, panelHeight, tileEl });
+    },
+    []
+  );
+
+  useLayoutEffect(() => {
+    const syncBottomClearance = () => {
+      if (!openPanelInfo || !gridRef.current) {
+        setExtraBottomPx(0);
+        return;
+      }
+      const gridBottom = gridRef.current.getBoundingClientRect().bottom;
+      const tileTop = openPanelInfo.tileEl.getBoundingClientRect().top;
+      const panelBottom = tileTop + openPanelInfo.panelHeight;
+      setExtraBottomPx(Math.max(0, Math.ceil(panelBottom - gridBottom)));
+    };
+    syncBottomClearance();
+    window.addEventListener('resize', syncBottomClearance);
+    return () => window.removeEventListener('resize', syncBottomClearance);
+  }, [openPanelInfo, subjects.length]);
 
   useEffect(() => {
     if (requestedSubjectId) {
@@ -149,21 +187,34 @@ export default function SubjectsView({
           }}
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-          {subjects.map((sub) => (
-            <SubjectTile
-              key={sub.id}
-              subject={sub}
-              semester={semester}
-              occurrences={occurrences}
-              attendanceHistory={attendanceHistory}
-              autoOpen={autoOpenId === sub.id}
-              onAutoOpenHandled={() => setAutoOpenId(null)}
-              onError={onError}
-              onNotice={onNotice}
+        <>
+          <div
+            ref={gridRef}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2"
+          >
+            {subjects.map((sub) => (
+              <SubjectTile
+                key={sub.id}
+                subject={sub}
+                semester={semester}
+                occurrences={occurrences}
+                attendanceHistory={attendanceHistory}
+                autoOpen={autoOpenId === sub.id}
+                onAutoOpenHandled={() => setAutoOpenId(null)}
+                onPanelHeightChange={handlePanelHeightChange}
+                onError={onError}
+                onNotice={onNotice}
+              />
+            ))}
+          </div>
+          {extraBottomPx > 0 && (
+            <div
+              aria-hidden="true"
+              data-subjects-bottom-spacer="true"
+              style={{ height: extraBottomPx }}
             />
-          ))}
-        </div>
+          )}
+        </>
       )}
 
       {/* Add Subject Smooth Drawer */}

@@ -82,6 +82,11 @@ interface SubjectTileProps {
   attendanceHistory: LocalAttendanceHistory[];
   autoOpen?: boolean;
   onAutoOpenHandled?: () => void;
+  onPanelHeightChange?: (
+    subjectId: string,
+    panelHeight: number | null,
+    tileEl: HTMLDivElement | null
+  ) => void;
   onError: (msg: string) => void;
   onNotice: (msg: string) => void;
 }
@@ -93,6 +98,7 @@ export function SubjectTile({
   attendanceHistory,
   autoOpen = false,
   onAutoOpenHandled,
+  onPanelHeightChange,
   onError,
   onNotice,
 }: SubjectTileProps) {
@@ -312,6 +318,7 @@ export function SubjectTile({
     }
     pageX.jump(0);
     targetH.current = overview.offsetHeight;
+    onPanelHeightChange?.(subject.id, targetH.current, wrapperRef.current);
     if (instant) {
       w.jump(panelWidth);
       h.jump(targetH.current);
@@ -342,6 +349,7 @@ export function SubjectTile({
             : 3;
     const x = -offsetIndex * panelWidth;
     targetH.current = el.offsetHeight;
+    onPanelHeightChange?.(subject.id, targetH.current, wrapperRef.current);
     if (reduced) {
       pageX.jump(x);
       h.jump(targetH.current);
@@ -360,6 +368,7 @@ export function SubjectTile({
       const next = el.offsetHeight;
       if (Math.abs(next - targetH.current) < 0.5) return;
       targetH.current = next;
+      onPanelHeightChange?.(subject.id, next, wrapperRef.current);
       animate(h, next, reduced ? INSTANT : SPRING);
     });
     for (const el of [
@@ -372,6 +381,17 @@ export function SubjectTile({
     }
     return () => observer.disconnect();
   }, [phase, page, reduced]);
+
+  useEffect(() => {
+    if (phase === 'closed') {
+      onPanelHeightChange?.(subject.id, null, null);
+    }
+  }, [phase, subject.id, onPanelHeightChange]);
+
+  useEffect(
+    () => () => onPanelHeightChange?.(subject.id, null, null),
+    [subject.id, onPanelHeightChange]
+  );
 
   // Click outside closes with morph
   useEffect(() => {
