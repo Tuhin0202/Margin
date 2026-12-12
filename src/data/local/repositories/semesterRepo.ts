@@ -471,6 +471,7 @@ export async function duplicateSemester(
           ...sub,
           id: newSubId,
           semesterId: newSemesterId,
+          lectureType: sub.lectureType ?? 'lec',
           attendedOffset: 0,
           missedOffset: 0,
           createdAt: nowIso,

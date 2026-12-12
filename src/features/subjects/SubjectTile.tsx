@@ -35,6 +35,7 @@ import {
   LocalOccurrence,
   LocalSemester,
   LocalSubject,
+  SubjectLectureType,
 } from '../../domain/types';
 import {
   calculateAbsencesAllowed,
@@ -50,7 +51,12 @@ import {
   updateSubject,
 } from '../../data/local/repositories/subjectRepo';
 import { CountNumberInput } from '../../components/ui/CountNumberInput';
-import { ProvenanceBadge, StatusBadge } from '../../components/ui/Badge';
+import {
+  LectureTypeBadge,
+  LectureTypeSelector,
+  ProvenanceBadge,
+  StatusBadge,
+} from '../../components/ui/Badge';
 import { cn } from '../../lib/utils';
 import ParticleButton, {
   useParticleAction,
@@ -121,6 +127,9 @@ export function SubjectTile({
   const [editTarget, setEditTarget] = useState(
     subject.targetPct !== null ? String(subject.targetPct) : ''
   );
+  const [editLectureType, setEditLectureType] = useState<SubjectLectureType>(
+    subject.lectureType ?? 'lec'
+  );
   const [showEditAdvanced, setShowEditAdvanced] = useState(
     Boolean(subject.code || subject.teacher || subject.room || subject.notes)
   );
@@ -181,6 +190,7 @@ export function SubjectTile({
     setEditRoom(subject.room ?? '');
     setEditNotes(subject.notes ?? '');
     setEditTarget(subject.targetPct !== null ? String(subject.targetPct) : '');
+    setEditLectureType(subject.lectureType ?? 'lec');
     setShowEditAdvanced(
       Boolean(subject.code || subject.teacher || subject.room || subject.notes)
     );
@@ -456,6 +466,7 @@ export function SubjectTile({
         room: editRoom || null,
         notes: editNotes || null,
         targetPct: parsedTarget,
+        lectureType: editLectureType,
       });
 
       if (!res.ok) {
@@ -505,15 +516,18 @@ export function SubjectTile({
       >
         <div className="flex items-start justify-between gap-1 w-full">
           <div className={cn('min-w-0', sharedInPanel && 'invisible')}>
-            {subject.code && (
-              <motion.span
-                layoutId={!sharedInPanel ? `${uid}-code` : undefined}
-                transition={sharedTransition}
-                className="text-[10px] font-mono uppercase tracking-wider text-text-tertiary block"
-              >
-                {subject.code}
-              </motion.span>
-            )}
+            <div className="flex items-center gap-1.5">
+              {subject.code && (
+                <motion.span
+                  layoutId={!sharedInPanel ? `${uid}-code` : undefined}
+                  transition={sharedTransition}
+                  className="text-[10px] font-mono uppercase tracking-wider text-text-tertiary"
+                >
+                  {subject.code}
+                </motion.span>
+              )}
+              <LectureTypeBadge type={subject.lectureType} />
+            </div>
             <motion.h3
               layoutId={!sharedInPanel ? `${uid}-name` : undefined}
               transition={sharedTransition}
@@ -608,15 +622,18 @@ export function SubjectTile({
                   className="-mx-2 -mt-2 flex w-[calc(100%+1rem)] items-start justify-between gap-2 rounded-lg p-2 text-left transition-colors hover:bg-bg-secondary/60 cursor-pointer"
                 >
                   <div className="min-w-0">
-                    {subject.code && (
-                      <motion.span
-                        layoutId={sharedInPanel ? `${uid}-code` : undefined}
-                        transition={sharedTransition}
-                        className="text-[10px] font-mono uppercase tracking-wider text-text-tertiary block"
-                      >
-                        {subject.code}
-                      </motion.span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      {subject.code && (
+                        <motion.span
+                          layoutId={sharedInPanel ? `${uid}-code` : undefined}
+                          transition={sharedTransition}
+                          className="text-[10px] font-mono uppercase tracking-wider text-text-tertiary"
+                        >
+                          {subject.code}
+                        </motion.span>
+                      )}
+                      <LectureTypeBadge type={subject.lectureType} />
+                    </div>
                     <motion.h3
                       layoutId={sharedInPanel ? `${uid}-name` : undefined}
                       transition={sharedTransition}
@@ -975,6 +992,20 @@ export function SubjectTile({
                       onChange={(e) => setEditTarget(e.target.value)}
                       placeholder={`${semester.defaultTargetPct}%`}
                       className="bg-bg-secondary border border-border-default rounded-lg px-3 py-2 text-xs font-mono text-text-primary"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-1">
+                    <span
+                      id={`${uid}-edit-lecture-type`}
+                      className="text-[10px] font-mono uppercase text-text-secondary"
+                    >
+                      Lecture Type
+                    </span>
+                    <LectureTypeSelector
+                      labelId={`${uid}-edit-lecture-type`}
+                      value={editLectureType}
+                      onChange={setEditLectureType}
+                      compact
                     />
                   </div>
 

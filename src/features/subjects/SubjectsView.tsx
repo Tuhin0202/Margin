@@ -9,7 +9,9 @@ import {
   LocalOccurrence,
   LocalSemester,
   LocalSubject,
+  SubjectLectureType,
 } from '../../domain/types';
+import { LectureTypeSelector } from '../../components/ui/Badge';
 import { createSubject } from '../../data/local/repositories/subjectRepo';
 import { RollingValue, SmoothDrawer } from '../../components/ui/SmoothDrawer';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -45,6 +47,7 @@ export default function SubjectsView({
   const [room, setRoom] = useState('');
   const [notes, setNotes] = useState('');
   const [customTarget, setCustomTarget] = useState('');
+  const [lectureType, setLectureType] = useState<SubjectLectureType>('lec');
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
   const [autoOpenId, setAutoOpenId] = useState<string | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -100,6 +103,7 @@ export default function SubjectsView({
     setRoom('');
     setNotes('');
     setCustomTarget('');
+    setLectureType('lec');
     setShowAdvanced(false);
     setConfirmDuplicate(false);
     addSubjectAction.reset();
@@ -129,6 +133,7 @@ export default function SubjectsView({
         room: room || null,
         notes: notes || null,
         targetPct: parsedTarget,
+        lectureType,
       });
 
       if (!res.ok) {
@@ -265,6 +270,20 @@ export default function SubjectsView({
                 }}
                 placeholder="e.g. Database Systems"
                 className="bg-bg-secondary border border-border-default rounded-lg px-3.5 py-2.5 text-sm text-text-primary focus:outline-none focus:border-text-primary"
+              />
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <span
+                id="add-sub-type-label"
+                className="text-[11px] font-mono uppercase text-text-secondary"
+              >
+                Lecture Type
+              </span>
+              <LectureTypeSelector
+                labelId="add-sub-type-label"
+                value={lectureType}
+                onChange={setLectureType}
               />
             </div>
 

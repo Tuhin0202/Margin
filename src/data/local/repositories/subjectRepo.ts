@@ -1,5 +1,10 @@
 import { MarginDB, db as defaultDb } from '../db';
-import { LOCAL_NAMESPACE, LocalSubject, TxResult } from '../../../domain/types';
+import {
+  LOCAL_NAMESPACE,
+  LocalSubject,
+  SubjectLectureType,
+  TxResult,
+} from '../../../domain/types';
 import { createUuid } from '../../../domain/recurrence/engine';
 import { getLocalDateInTimezone } from '../../../domain/semester/lifecycle';
 import { DomainTxError, runLocalTx } from './tx';
@@ -13,6 +18,7 @@ export interface CreateSubjectInput {
   room?: string | null;
   notes?: string | null;
   targetPct?: number | null;
+  lectureType?: SubjectLectureType;
 }
 
 export interface UpdateSubjectInput {
@@ -22,6 +28,7 @@ export interface UpdateSubjectInput {
   room?: string | null;
   notes?: string | null;
   targetPct?: number | null;
+  lectureType?: SubjectLectureType;
 }
 
 function validateTarget(targetPct: number | null | undefined): void {
@@ -68,6 +75,7 @@ export async function createSubject(
         room: input.room?.trim() || null,
         notes: input.notes?.trim() || null,
         targetPct,
+        lectureType: input.lectureType === 'lab' ? 'lab' : 'lec',
         attendedOffset: 0,
         missedOffset: 0,
         createdAt: nowIso,
@@ -116,6 +124,12 @@ export async function updateSubject(
       notes:
         patch.notes !== undefined ? patch.notes?.trim() || null : existing.notes,
       targetPct: nextTarget,
+      lectureType:
+        patch.lectureType !== undefined
+          ? patch.lectureType === 'lab'
+            ? 'lab'
+            : 'lec'
+          : existing.lectureType ?? 'lec',
       updatedAt: now.toISOString(),
     };
 

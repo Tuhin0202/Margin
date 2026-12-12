@@ -40,10 +40,10 @@ export async function loadSampleSemester(
 
   const semId = semRes.data.id;
   const subSpecs = [
-    { name: 'Data Structures & Algorithms', code: 'CS-201', teacher: 'Dr. Rivera', room: 'Lab A', targetPct: 75 },
-    { name: 'Database Systems', code: 'CS-302', teacher: 'Prof. Codd', room: 'Room 204', targetPct: 75 },
-    { name: 'Operating Systems', code: 'CS-301', teacher: 'Dr. Tanenbaum', room: 'Lab C', targetPct: 80 },
-    { name: 'Discrete Mathematics', code: 'MA-202', teacher: 'Prof. Lovelace', room: 'Room 101', targetPct: 75 },
+    { name: 'Data Structures & Algorithms', code: 'CS-201', teacher: 'Dr. Rivera', room: 'Lab A', targetPct: 75, lectureType: 'lab' as const },
+    { name: 'Database Systems', code: 'CS-302', teacher: 'Prof. Codd', room: 'Room 204', targetPct: 75, lectureType: 'lec' as const },
+    { name: 'Operating Systems', code: 'CS-301', teacher: 'Dr. Tanenbaum', room: 'Lab C', targetPct: 80, lectureType: 'lab' as const },
+    { name: 'Discrete Mathematics', code: 'MA-202', teacher: 'Prof. Lovelace', room: 'Room 101', targetPct: 75, lectureType: 'lec' as const },
   ];
 
   const subjectIds: string[] = [];

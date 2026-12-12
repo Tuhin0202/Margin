@@ -8,6 +8,7 @@ export const LOCAL_NAMESPACE = 'local' as const;
 export type AttendanceStatus = 'Attended' | 'Missed' | 'Off' | 'Pending';
 export type OccurrenceOrigin = 'recurring' | 'extra';
 export type ProvenanceTag = 'Added' | 'Deleted' | 'Extra' | null;
+export type SubjectLectureType = 'lec' | 'lab';
 export type SemesterStatus = 'active' | 'archived' | 'trash';
 export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7; // Mon=1 .. Sun=7
 
@@ -40,6 +41,7 @@ export interface LocalSubject extends LocalBase {
   room: string | null;
   notes: string | null;
   targetPct: number | null; // Null means use semester.defaultTargetPct
+  lectureType?: SubjectLectureType; // 'lec' or 'lab' (defaults to 'lec')
   attendedOffset?: number | null; // Manual adjustment added to recorded Attended classes
   missedOffset?: number | null; // Manual adjustment added to recorded Missed classes
 }

@@ -6,7 +6,7 @@ import {
   LocalOccurrence,
   LocalSubject,
 } from '../../domain/types';
-import { ProvenanceBadge, StatusBadge } from '../ui/Badge';
+import { LectureTypeBadge } from '../ui/Badge';
 
 interface OccurrenceCardProps {
   occurrence: LocalOccurrence;
@@ -80,15 +80,12 @@ export function OccurrenceCard({
           </div>
         </div>
 
-        {(showBadges ||
+        {((showBadges && Boolean(subject)) ||
           (showHistoryToggle && history.length > 0) ||
           (onDeleteExtra && occurrence.origin === 'extra')) && (
             <div className="flex items-center gap-2 shrink-0">
-              {showBadges && (
-                <>
-                  <ProvenanceBadge tag={occurrence.provenanceTag} />
-                  <StatusBadge status={occurrence.status} />
-                </>
+              {showBadges && subject && (
+                <LectureTypeBadge type={subject.lectureType} />
               )}
               {showHistoryToggle && history.length > 0 && (
                 <button
